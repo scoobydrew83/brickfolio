@@ -94,13 +94,13 @@ In Sheets, use **File → Download → Comma-separated values** on the Sets, His
 - **Copies:** a set's page lists each copy: sealed, built, in progress or parted out, with its own condition, location, dates, what it cost and its value. **Add a copy**, or tick **Gift with purchase** for one that cost nothing. Cards show "2 sealed · 1 built", the total value and, when you've recorded prices paid, your gain.
 - **Sync BrickLink:** refreshes every set, then your store inventory and orders (it also runs daily at `SYNC_HOUR`). Progress shows on the button.
 - **Set page:** click a set number or name for its photo, value history, parts list and notes. Prices from other sources are listed under Est. Value with their date and sample size.
-- **Value source:** **Settings → Currency → Value source** picks the one source Est. Value comes from (BrickLink by default). Sources are never mixed: a set with no value from the chosen source shows none.
+- **Value source:** **Settings → General → Value source** picks the one source Est. Value comes from (BrickLink by default). Sources are never mixed: a set with no value from the chosen source shows none.
 - **Parts:** open a set's parts list from its card, or search every set's parts on the Parts page (e.g. which sets have a given part).
 - **Radar:** upcoming retirements by month and growth since retiring. Rates marked * start from the retail price or a short price history.
 - **Designer Program:** on the Radar page. **Follow a project**, add its pre-order dates, and the bell turns its alerts on or off.
 - **Valuation report:** **Settings → Valuation report** downloads the PDF. Tick **Include photos** for a small photo on every line (from the image cache; it takes longer the first time).
-- **People:** set `ADMIN_USERS` to the admins, then **Settings → People** gives everyone else a role in a collection: viewer, editor or owner. They see only those collections; admins see everything. Without `ADMIN_USERS`, everyone allowed in is an admin, as before. See [People and permissions](docs/install.md#people-and-permissions).
-- **Collections:** **Settings → Collections** adds separate groups, such as a personal shelf and a store's stock, or each child's sets. With two or more, the switcher in the header picks which one every page shows (totals, history, minifigures, Radar, What can I build?, exports, the valuation report); **All collections** shows everything. A set can have copies in several collections, and a minifigure can too. New items go to the selected collection; move a copy or figure with its Collection field. Share links can show one collection. The wishlist, store, orders and loose parts are shared.
+- **People:** set `ADMIN_USERS` to the admins, then **Settings → People and sharing** gives everyone else a role in a collection: viewer, editor or owner. They see only those collections; admins see everything. Without `ADMIN_USERS`, everyone allowed in is an admin, as before. See [People and permissions](docs/install.md#people-and-permissions).
+- **Collections:** **Settings → General → Collections** adds separate groups, such as a personal shelf and a store's stock, or each child's sets. With two or more, the switcher in the header picks which one every page shows (totals, history, minifigures, Radar, What can I build?, exports, the valuation report); **All collections** shows everything. A set can have copies in several collections, and a minifigure can too. New items go to the selected collection; move a copy or figure with its Collection field. Share links can show one collection. The wishlist, store, orders and loose parts are shared.
 - **Minifigs:** the switch above the Sets page. Add figures by BrickLink number, or pick a Collectible Minifigures series and tick off the ones you have.
 - **Part-out value:** on a set's page, under its value. **Price parts now** fetches that set's part prices; the daily sync prices the rest with leftover BrickLink calls.
 - **Scan:** **Scan** on the Sets page (or the barcode icon in the header on a phone). **One at a time** to check each box, **Many in a row** to work through a shelf and add the list at once. **Minifigures** reads the square code on Collectible Minifigures boxes. **Read the set number** reads it off the box front. An unknown box asks for its set number once. Offline, scans and adds wait on the phone. See [the install guide](docs/install.md#optional-barcode-scanning).
@@ -111,7 +111,7 @@ In Sheets, use **File → Download → Comma-separated values** on the Sets, His
 - **Loose parts:** under Parts. **Import** a BrickLink XML (Wanted List, inventory or Studio export) or a Rebrickable parts CSV into one location, adding to matching lots or replacing their count; **Undo** takes an import back. **Add lot** for one by hand; tick "the count is a guess" for bulk lots (they're reserved last). Setting a copy to **Parted out** on its set's page turns its parts (less any marked missing) into lots; putting it back removes them, unless they've been changed or reserved. A lot can't go below what's reserved on it.
 - **Layouts:** in the menu. **New layout** with its size in modules, then tap an empty square to add a module; tap a module to name it, set its type (plain, road, corner, T-junction, crossing), turn it, move it or link the set copies and builds on it. Each copy or build stands on one module. Keyboard: arrows move between squares, Enter adds or selects, Shift + arrow moves the selected module, R turns it. **Parts** below the grid totals what the layout still needs (each build's whole parts list less what's reserved for it, plus parts marked missing from its set copies), says how much could come from free loose parts, and **Reserve from loose parts for every build** sets them aside; **Wanted List** downloads what's left to buy for BrickLink.
 - **Store** and **Orders:** your BrickLink store as of the last sync. Search and filter lots; switch between orders sold and bought.
-- **Share a link:** **Settings → Share links** makes a read-only page of your sets for family, friends or an insurer, with values, locations and notes only if you choose. See [the install guide](docs/install.md#share-a-read-only-link) to reach it from outside.
+- **Share a link:** **Settings → People and sharing → Share links** makes a read-only page of your sets for family, friends or an insurer, with values, locations and notes only if you choose. See [the install guide](docs/install.md#share-a-read-only-link) to reach it from outside.
 - **Settings:** locations, currency, CSV import/export, share links and API tokens.
 - Search, filters and view are kept in the URL, so you can bookmark a view (e.g. your Sell list).
 
@@ -121,11 +121,11 @@ In Sheets, use **File → Download → Comma-separated values** on the Sets, His
 - Restore by stopping the app and copying a backup over `app.db`. See [docs/backup-restore.md](docs/backup-restore.md) for the steps, Cloudflare D1 and Turso.
 - **Settings → About this server** shows the version and whether a newer release is out (a daily check of GitHub's public releases; `UPDATE_CHECK=off` turns it off). See [Upgrading](docs/upgrading.md).
 - **Settings → Download all sets as CSV** gives a portable export at any time.
-- Photos for share pages and offline scanning are cached in `/data/images` (R2 on Cloudflare). It can be deleted at any time, or emptied in **Settings → Image cache**; photos are fetched again when needed.
+- Photos for share pages and offline scanning are cached in `/data/images` (R2 on Cloudflare). It can be deleted at any time, or emptied in **Settings → Services → Image cache**; photos are fetched again when needed.
 
 ## API
 
-Create a token in **Settings → API tokens**, then:
+Create a token in **Settings → People and sharing → API tokens**, then:
 
 ```bash
 curl -H "Authorization: Bearer $TOKEN" https://your-host/api/v1/sets

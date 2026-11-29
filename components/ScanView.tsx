@@ -381,7 +381,7 @@ function LookupNote({ caps }: { caps: BarcodeCapabilities }) {
   return (
     <p className="rounded-control bg-info-soft px-4 py-3 text-sm text-info">
       No barcode lookup service is set up, so Brickfolio knows the barcodes you’ve confirmed{caps.brickset ? ' and those Brickset sends for sets you own or want' : ''}.
-      For a new box, type its set number once and it’s remembered. <Link href="/settings#barcodes" className="font-semibold underline">How to add a lookup service</Link>
+      For a new box, type its set number once and it’s remembered. <Link href="/settings/services#barcodes" className="font-semibold underline">How to add a lookup service</Link>
     </p>
   );
 }

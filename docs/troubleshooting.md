@@ -12,7 +12,7 @@ What Brickfolio's messages mean and what to do about them. Text in quotes is the
 
 ## Where to look
 
-- **Settings → Alerts and sync** lists the last ten syncs with their status and message, the alert channels in use, and **Send a test alert**.
+- **Settings → Alerts and email** lists the last ten syncs with their status and message, the alert channels in use, and **Send a test alert**.
 - **The sync button** shows progress while a sync runs. A set whose own lookup failed shows its error on its card.
 - **The server log:** `docker compose logs app` (in Coolify or Portainer, the app container's logs; on Cloudflare, `npx wrangler tail` or **Workers & Pages → brickfolio → Logs**). Each sync logs one line with how many sets were looked up, failed and were skipped, then one line per distinct error with up to five of the sets it hit and BrickLink's answer.
 - **Is it running?** `curl http://127.0.0.1:3000/api/health` returns `{"ok":true}` (local setup), or `{"ok":false}` with status 503 when the database can't be opened. In every Docker setup, `docker compose ps` shows the container as `healthy`.
@@ -38,7 +38,7 @@ Add both values: see [Docker + Cloudflare Tunnel](install.md#2-put-cloudflare-ac
 
 ### "Not signed in." or "You don't have access."
 
-You reached the app but it doesn't know you, or you have no role. "You don't have access." is also what a banned person sees. An admin gives roles in **Settings → People**; see [People and permissions](install.md#people-and-permissions).
+You reached the app but it doesn't know you, or you have no role. "You don't have access." is also what a banned person sees. An admin gives roles in **Settings → People and sharing**; see [People and permissions](install.md#people-and-permissions).
 
 ### `manifest unknown` or `not found` when pulling the image
 
@@ -128,7 +128,7 @@ Each step's error is reported on its own and doesn't stop the others. Prices sav
 
 ## Rebrickable and Brickset
 
-**Settings → Rebrickable** and **Settings → Brickset** each have **Test key**, which makes one call and shows what the service said.
+**Settings → Services → Rebrickable** and **Settings → Services → Brickset** each have **Test key**, which makes one call and shows what the service said.
 
 ### "REBRICKABLE_API_KEY isn't set on the server." or "BRICKSET_API_KEY isn't set on the server."
 
@@ -136,7 +136,7 @@ The variable isn't reaching the container. In Coolify, add it in the Environment
 
 ### "Rebrickable no longer accepts the saved sign-in. Connect again in Settings → Sync." (or Brickset)
 
-The set-list sync's saved token stopped working, usually after a password change on that site. In **Settings → Sync with Rebrickable and Brickset**, choose **Disconnect**, then connect again. What was synced is forgotten, so the next sync works like the first: it adds what each side is missing and removes nothing. See [Optional: sync with Rebrickable and Brickset](install.md#optional-sync-with-rebrickable-and-brickset).
+The set-list sync's saved token stopped working, usually after a password change on that site. In **Settings → Services → Sync with Rebrickable and Brickset**, choose **Disconnect**, then connect again. What was synced is forgotten, so the next sync works like the first: it adds what each side is missing and removes nothing. See [Optional: sync with Rebrickable and Brickset](install.md#optional-sync-with-rebrickable-and-brickset).
 
 ### "Rebrickable didn't accept that username and password (or the API key)." or "Brickset didn't accept that username and password."
 
@@ -174,7 +174,7 @@ On Coolify installs before 0.21.0 the compose file didn't pass `IMAGE_CACHE_DIR`
 
 ### "Image cache: …"
 
-Any other error from the cache folder or R2 bucket, for example a full disk. The cache can be emptied in **Settings → Image cache**, or set `IMAGE_CACHE=off` to stop keeping photos.
+Any other error from the cache folder or R2 bucket, for example a full disk. The cache can be emptied in **Settings → Services → Image cache**, or set `IMAGE_CACHE=off` to stop keeping photos.
 
 ### "Image cache: N photos couldn't be fetched"
 
@@ -216,7 +216,7 @@ The email provider's own error, for example "not set up (…)" with the missing 
 
 ### "Unauthorized. Send Authorization: Bearer <api token>."
 
-No valid token. Create one in **Settings → API tokens** and send it as `Authorization: Bearer <token>` or `x-api-key: <token>`. A revoked or expired token, or one whose owner was deleted or taken out of `ALLOWED_USERS`, gets the same answer.
+No valid token. Create one in **Settings → People and sharing → API tokens** and send it as `Authorization: Bearer <token>` or `x-api-key: <token>`. A revoked or expired token, or one whose owner was deleted or taken out of `ALLOWED_USERS`, gets the same answer.
 
 ### "Unauthorized. Send Authorization: Bearer <CRON_SECRET>."
 

@@ -4,6 +4,15 @@ All notable changes are listed here. The format follows [Keep a Changelog](https
 
 ## [Unreleased]
 
+## [0.26.0] - 2026-11-29
+
+**Before upgrading, back up your database**, as always. This release has no database migrations and no new settings.
+
+Settings is split into seven short pages, with each option next to the feature it belongs to.
+
+### Changed
+- **Settings is split into pages:** General, People and sharing, Import and export, Services, Alerts and email, Advanced and About, with a menu beside the page on desktop and a list of pages at `/settings` on phones (each page has its own address, e.g. `/settings/services`). The options that were in one long App settings form now sit with their feature: service keys and the Rebrickable, Brickset, barcode and photo options on Services; alert channels, email and thresholds on Alerts and email; sync budgets, MCP, sign-up, links, backups and the update check on Advanced. Links to the old page's sections (`/settings#barcodes`) go to the right page. People who aren't admins still get their own page at `/settings`. No migration, no new settings.
+
 ## [0.25.0] - 2026-11-29
 
 **Before upgrading, back up your database:** this release adds migration **0042** (a new `build_sources` table, `CREATE TABLE` plus an `INSERT` copying existing links; safe on D1). New optional settings, all also in **Settings → App settings**: `REBRICKABLE_ALTERNATES_PER_SYNC`, `REBRICKABLE_ALTERNATES_RECHECK_DAYS` and `INSTRUCTIONS_REGION`.

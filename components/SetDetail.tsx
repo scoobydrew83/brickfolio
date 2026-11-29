@@ -174,7 +174,7 @@ export default function SetDetail({ set: s, parts, prices, currency, locations, 
             </p>
             {sources.primary !== 'bricklink' && (
               <p className="mt-1 text-xs text-fg-3">
-                Est. Value from {sources.primaryLabel} (Settings → Value source).
+                Est. Value from {sources.primaryLabel} (Settings → General → Value source).
                 {s.valueTotal === null ? ` ${sources.primaryLabel} has no value for this set yet, so none is shown.` : ''}
               </p>
             )}
@@ -560,7 +560,7 @@ function SetAlerts({ s, money, currency }: { s: SetRow; money: (v: unknown) => s
           <label className="col-span-2 flex items-center gap-2 text-sm">
             <input name="alertsMuted" type="checkbox" defaultChecked={!!s.alertsMuted} className="size-4" /> No alerts for this set
           </label>
-          <p className="col-span-2 text-xs text-fg-3">The sell target alerts once its value reaches it. A blank swing uses the default from Settings → Alerts and sync; 0 means no value-swing alerts for this set.</p>
+          <p className="col-span-2 text-xs text-fg-3">The sell target alerts once its value reaches it. A blank swing uses the default from Settings → Alerts and email; 0 means no value-swing alerts for this set.</p>
           {error && <div className="col-span-2"><Banner kind="error">{error}</Banner></div>}
           <div className="col-span-2 flex gap-2">
             <Button variant="primary" type="submit" loading={pending}>Save</Button>

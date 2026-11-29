@@ -11,7 +11,7 @@ Everything the app does is also a JSON API under `/api/v1`, and a read-only MCP 
 
 ## Tokens
 
-Create a token in **Settings → API tokens**. It's shown once; the server keeps only its SHA-256 hash.
+Create a token in **Settings → People and sharing → API tokens**. It's shown once; the server keeps only its SHA-256 hash.
 
 - A token acts with the current roles of the person who made it, and stops working when they're deleted or taken out of `ALLOWED_USERS`. Tokens made before 0.18.0, or with `AUTH_MODE=none`, have no owner and act as an admin.
 - Expiry: never (the default), or 30, 90 or 365 days. Revoking takes effect on the next request.
@@ -173,7 +173,7 @@ Outside `/api/v1`, `GET /api/health` answers `{"ok":true}` when the database ope
 
 ### Connect
 
-1. Create a token in **Settings → API tokens**.
+1. Create a token in **Settings → People and sharing → API tokens**.
 2. In Claude Code:
 
    ```bash

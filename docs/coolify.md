@@ -40,7 +40,7 @@ Add these in the resource's **Environment Variables** tab:
 | `ALLOWED_USERS` | Your Tailscale login(s), comma-separated. Empty lets anyone on the tailnet in. |
 | `BRICKLINK_CONSUMER_KEY`, `BRICKLINK_CONSUMER_SECRET`, `BRICKLINK_TOKEN`, `BRICKLINK_TOKEN_SECRET` | Your BrickLink API keys. |
 
-**`SETTINGS_SECRET`** (32+ random characters, from `openssl rand -base64 32`) lets you enter the BrickLink and other keys, alert tokens and email settings in the app instead (**Settings → App settings**), saved encrypted. Then only `TS_AUTHKEY`, `ALLOWED_USERS` and `SETTINGS_SECRET` need to be here. See [Settings or variables](install.md#settings-or-variables).
+**`SETTINGS_SECRET`** (32+ random characters, from `openssl rand -base64 32`) lets you enter the BrickLink and other keys, alert tokens and email settings in the app instead (**Settings → Services** and **Settings → Alerts and email**), saved encrypted. Then only `TS_AUTHKEY`, `ALLOWED_USERS` and `SETTINGS_SECRET` need to be here. See [Settings or variables](install.md#settings-or-variables).
 
 Optional ones: `ADMIN_USERS`, `REBRICKABLE_API_KEY`, `BRICKSET_API_KEY`, an alert channel (see [alerts.md](alerts.md)), `APP_URL`, `TZ`, `SYNC_HOUR`, `BACKUP_KEEP`, `TS_HOSTNAME`. Each is explained in [`.env.example`](../.env.example).
 
@@ -93,11 +93,11 @@ Before an update, back up your database and read the release's notes in the [CHA
 
 Open the app container's logs in Coolify. Each sync logs one line with how many sets were looked up, then one line per distinct error with a few of the sets it hit. The Tailscale container's logs show whether it signed in.
 
-**Settings → Alerts and sync** shows the last ten syncs and their messages. [troubleshooting.md](troubleshooting.md) explains each message.
+**Settings → Alerts and email** shows the last ten syncs and their messages. [troubleshooting.md](troubleshooting.md) explains each message.
 
 ## The LDraw parts library
 
-The 3D view needs the LDraw parts library. The Coolify file sets `LDRAW_LIBRARY_DIR=/data/ldraw`, in the data volume. Open **Settings → 3D models** and click **Download the LDraw library** (about 90 MB; it unzips in the background).
+The 3D view needs the LDraw parts library. The Coolify file sets `LDRAW_LIBRARY_DIR=/data/ldraw`, in the data volume. Open **Settings → Services → 3D models** and click **Download the LDraw library** (about 90 MB; it unzips in the background).
 
 You can also run the download inside the app container with Coolify's command execution:
 
@@ -131,7 +131,7 @@ Shown in the sync message after every sync, on Coolify installs before 0.21.0.
 
 ### A key or setting seems ignored
 
-Check that the variable is listed under `environment:` in the compose file Coolify uses (see [Environment variables](#environment-variables)), then redeploy. **Settings → Rebrickable** and **Settings → Brickset** each have **Test key**: "REBRICKABLE_API_KEY isn't set on the server." means the variable isn't reaching the container.
+Check that the variable is listed under `environment:` in the compose file Coolify uses (see [Environment variables](#environment-variables)), then redeploy. **Settings → Services → Rebrickable** and **Settings → Services → Brickset** each have **Test key**: "REBRICKABLE_API_KEY isn't set on the server." means the variable isn't reaching the container.
 
 ### `manifest unknown` or `not found` when pulling
 

@@ -77,7 +77,7 @@ export function rebrickableRemote(key: string, token: string, fetchImpl: typeof 
       }
       if ((res.status === 429 || res.status >= 500) && attempt < 2) { await new Promise((r) => setTimeout(r, gapMs * 2 * 2 ** attempt)); continue; }
       if (res.status === 404) return null;
-      if (res.status === 401 || res.status === 403) throw new SignedOut('Rebrickable no longer accepts the saved sign-in. Connect again in Settings → Sync.');
+      if (res.status === 401 || res.status === 403) throw new SignedOut('Rebrickable no longer accepts the saved sign-in. Connect again in Settings → Services.');
       if (!res.ok) {
         const b = (await res.json().catch(() => null)) as { detail?: string } | null;
         const msg = `Rebrickable: ${b?.detail || res.statusText || res.status}`;
@@ -144,7 +144,7 @@ async function bsCall(method: string, fields: Record<string, string>, fetchImpl:
   const body = (await res.json().catch(() => null)) as BsReply | null;
   if (!body) throw new BricksetError('Brickset sent a reply that is not JSON.');
   if (body.status !== 'success') {
-    if (/user hash/i.test(body.message ?? '')) throw new SignedOut('Brickset no longer accepts the saved sign-in. Connect again in Settings → Sync.');
+    if (/user hash/i.test(body.message ?? '')) throw new SignedOut('Brickset no longer accepts the saved sign-in. Connect again in Settings → Services.');
     throw new BricksetError(`Brickset: ${body.message || 'request failed'}`);
   }
   return body;

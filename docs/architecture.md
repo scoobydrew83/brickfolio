@@ -89,7 +89,7 @@ Each step reports its errors in the message instead of stopping the others. Afte
 
 Every price from every source is a row in `price_observations` (`lib/service/prices.ts`): the item (set or minifigure, by its BrickLink number), source (`bricklink`, `brickset`, `retailer:<name>`, `manual`, …), type (`sold_avg`, `asking`, `estimate`, `retail`, `offer`), condition (`N` or `U`), currency, amount, sample size, date and link. There's one row per item, source, type, condition, currency and day, so the history survives removing and re-adding a set.
 
-Est. Value comes from one primary source, chosen in **Settings → Currency → Value source** (BrickLink by default). Sources are never averaged together; the others are listed next to it. Retail prices and retailer offers can't be the value. Part prices for part-out value are a separate cache, `part_prices`.
+Est. Value comes from one primary source, chosen in **Settings → General → Value source** (BrickLink by default). Sources are never averaged together; the others are listed next to it. Retail prices and retailer offers can't be the value. Part prices for part-out value are a separate cache, `part_prices`.
 
 ## Permissions
 
@@ -116,4 +116,4 @@ Roles live in Better Auth's tables in every mode: each collection is an organiza
 
 ## The image cache
 
-`lib/images/cache.ts` keeps set and minifigure photos for share pages, offline scanning and the valuation report: in a folder on Node (`IMAGE_CACHE_DIR`, by default `images` next to the database, `/data/images` in Docker) or in the `IMAGE_CACHE` R2 bucket on Cloudflare. `IMAGE_CACHE=off`, or no disk (Vercel without `IMAGE_CACHE_DIR`), passes photos through without keeping them. Only photos from BrickLink's and Rebrickable's image servers are fetched. The daily sync fetches up to `IMAGE_CACHE_WARM` photos ahead of time, and **Settings → Image cache** shows and empties it.
+`lib/images/cache.ts` keeps set and minifigure photos for share pages, offline scanning and the valuation report: in a folder on Node (`IMAGE_CACHE_DIR`, by default `images` next to the database, `/data/images` in Docker) or in the `IMAGE_CACHE` R2 bucket on Cloudflare. `IMAGE_CACHE=off`, or no disk (Vercel without `IMAGE_CACHE_DIR`), passes photos through without keeping them. Only photos from BrickLink's and Rebrickable's image servers are fetched. The daily sync fetches up to `IMAGE_CACHE_WARM` photos ahead of time, and **Settings → Services → Image cache** shows and empties it.

@@ -10,6 +10,7 @@ import type { CommunityStatus } from '@/lib/barcode/community';
 import Link from 'next/link';
 import { PeopleSection } from './settings/People';
 import { ListSyncSection } from './settings/ListSync';
+import { PAGE_INFO, type SettingsPage } from '@/lib/settings-pages';
 import { AppSettingsSection } from './settings/AppSettings';
 import { InvitationsSection } from './settings/Invitations';
 import { TokensSection, type Token } from './settings/Tokens';
@@ -21,7 +22,7 @@ type BarcodeStatus = { caps: BarcodeCapabilities; saved: { total: number; user: 
 import type { ShareLinkRow } from '@/lib/service/share';
 import type { UpdateStatus } from '@/lib/service/updates';
 
-type Props = { version: UpdateStatus; locations: string[]; currency: string; valueSource: { current: string; options: [string, string][] }; tokens: Token[]; shares: ShareLinkRow[]; user: string; authMode: string; priced: boolean; alerts: boolean; rebrickable: RebrickableStatus; brickset: BricksetStatus; ldraw: LibraryStatus; barcodes: BarcodeStatus ; collections: CollectionInfo[] ; people: Person[]; me: string; envAdmins: boolean; passwords?: boolean; /** AUTH_MODE=better-auth (#90): pending invitations, and whether they're mailed. */ invitations?: { list: InviteRow[]; mail: boolean } };
+type Props = { page: SettingsPage; version?: UpdateStatus; locations: string[]; currency: string; valueSource: { current: string; options: [string, string][] }; tokens: Token[]; shares: ShareLinkRow[]; user: string; authMode: string; priced: boolean; alerts: boolean; rebrickable?: RebrickableStatus; brickset?: BricksetStatus; ldraw?: LibraryStatus; barcodes?: BarcodeStatus ; collections: CollectionInfo[] ; people: Person[]; me: string; envAdmins: boolean; passwords?: boolean; /** AUTH_MODE=better-auth (#90): pending invitations, and whether they're mailed. */ invitations?: { list: InviteRow[]; mail: boolean } };
 
 /** A collection with how many copies and minifigures it holds (#49). */
 export type CollectionInfo = { id: number; name: string; copies: number; minifigs: number };
@@ -29,7 +30,7 @@ export type CollectionInfo = { id: number; name: string; copies: number; minifig
 const h2 = 'text-lg font-extrabold [font-stretch:110%]';
 const section = 'space-y-3 border-t border-line pt-6';
 
-export default function Settings({ people, me, envAdmins, passwords, invitations, collections, version, locations, currency, valueSource, tokens, shares, user, authMode, priced, alerts, rebrickable, brickset, ldraw, barcodes }: Props) {
+export default function Settings({ page, people, me, envAdmins, passwords, invitations, collections, version, locations, currency, valueSource, tokens, shares, user, authMode, priced, alerts, rebrickable, brickset, ldraw, barcodes }: Props) {
   const [pending, start] = useTransition();
   const [message, setMessage] = useState<{ kind: 'ok' | 'error'; text: string } | null>(null);
   const run = (fn: () => Promise<Result & { message?: string }>, okText: string, after?: (r: Result) => void) =>
@@ -42,12 +43,15 @@ export default function Settings({ people, me, envAdmins, passwords, invitations
       if (r.ok) after?.(r);
     });
 
+  const on = (p: SettingsPage) => page === p;
   return (
     <div className="space-y-6">
-      <PageHeader title="Settings" />
+      <PageHeader title={PAGE_INFO[page].label} />
 
       {message && <Banner kind={message.kind} onDismiss={() => setMessage(null)}>{message.text}</Banner>}
 
+      {on('general') && (
+        <>
       <section className={section} aria-labelledby="collections-title">
         <h2 id="collections-title" className={h2}>Collections</h2>
         <p className="text-sm text-fg-3">
@@ -62,9 +66,6 @@ export default function Settings({ people, me, envAdmins, passwords, invitations
           <Button type="submit" disabled={pending}>Add</Button>
         </form>
       </section>
-
-      <PeopleSection people={people} collections={collections} me={me} envAdmins={envAdmins} passwords={authMode === 'better-auth' ? 'reset' : passwords ? 'set' : null} authMode={authMode} />
-      {invitations && <InvitationsSection collections={collections} invites={invitations.list} mail={invitations.mail} />}
 
       <section className={section}>
         <h2 className={h2}>Locations</h2>
@@ -95,6 +96,32 @@ export default function Settings({ people, me, envAdmins, passwords, invitations
         </form>
       </section>
 
+        </>
+      )}
+
+      {on('people') && (
+        <>
+      <PeopleSection people={people} collections={collections} me={me} envAdmins={envAdmins} passwords={authMode === 'better-auth' ? 'reset' : passwords ? 'set' : null} authMode={authMode} />
+      {invitations && <InvitationsSection collections={collections} invites={invitations.list} mail={invitations.mail} />}
+
+      <ShareSection links={shares} collections={collections} />
+
+      <section className={section}>
+        <TokensSection tokens={tokens} me={me} all pending={pending} run={run} intro={<>
+          <h2 className={h2}>API tokens</h2>
+          <p className="text-sm text-fg-3">
+            For scripts and apps: send <code className="rounded-chip bg-muted px-1">Authorization: Bearer &lt;token&gt;</code> to <code className="rounded-chip bg-muted px-1">/api/v1</code>.
+            A token acts with its owner&apos;s permissions; one with no owner (made before permissions, or without a login) acts as an admin.
+            See the <a href="/api/v1/openapi.json" className="text-link hover:underline">OpenAPI spec</a>.
+          </p>
+        </>} />
+      </section>
+
+        </>
+      )}
+
+      {on('data') && (
+        <>
       <section className={section}>
         <h2 className={h2}>Import and export</h2>
         <p className="text-sm text-fg-3">
@@ -138,36 +165,47 @@ export default function Settings({ people, me, envAdmins, passwords, invitations
         </form>
       </section>
 
-      <ShareSection links={shares} collections={collections} />
+        </>
+      )}
 
-      <section className={section}>
-        <TokensSection tokens={tokens} me={me} all pending={pending} run={run} intro={<>
-          <h2 className={h2}>API tokens</h2>
-          <p className="text-sm text-fg-3">
-            For scripts and apps: send <code className="rounded-chip bg-muted px-1">Authorization: Bearer &lt;token&gt;</code> to <code className="rounded-chip bg-muted px-1">/api/v1</code>.
-            A token acts with its owner&apos;s permissions; one with no owner (made before permissions, or without a login) acts as an admin.
-            See the <a href="/api/v1/openapi.json" className="text-link hover:underline">OpenAPI spec</a>.
-          </p>
-        </>} />
-      </section>
+      {on('services') && (
+        <>
+          <AppSettingsSection groups={['keys']} heading="Service keys" id="keys" />
+          {rebrickable && <RebrickableSection initial={rebrickable} />}
+          <AppSettingsSection groups={['rebrickable']} />
+          {brickset && <BricksetSection initial={brickset} />}
+          <AppSettingsSection groups={['brickset']} />
+          <ListSyncSection />
+          {barcodes && <BarcodeSection status={barcodes} />}
+          <AppSettingsSection groups={['barcodes']} />
+          {ldraw && <LdrawSection initial={ldraw} />}
+          <ImageCacheSection />
+          <AppSettingsSection groups={['downloads']} />
+        </>
+      )}
 
-      <RebrickableSection initial={rebrickable} />
-      <BricksetSection initial={brickset} />
-      <ListSyncSection />
-      <BarcodeSection status={barcodes} />
+      {on('alerts') && (
+        <>
+          <AlertsSection />
+          <AppSettingsSection groups={['alerts']} heading="Alert options" id="alert-options" />
+          <AppSettingsSection groups={['channels']} heading="Alert channels" id="channels" />
+          <AppSettingsSection groups={['email']} heading="Email" id="email" />
+        </>
+      )}
 
-      <LdrawSection initial={ldraw} />
-      <ImageCacheSection />
-      <AlertsSection />
-      <AppSettingsSection />
+      {on('advanced') && <AppSettingsSection groups={['budgets', 'access', 'links', 'backups']} heading="Advanced options" id="advanced" />}
 
+      {on('about') && (
+        <>
       <section className={`${section} text-sm text-fg-2`}>
         <h2 className={`${h2} text-fg`}>About this server</h2>
-        <VersionInfo initial={version} />
-        <p>Signed in as <b>{user}</b> · Auth mode <b>{authMode}</b> · BrickLink keys <b>{priced ? 'set' : 'not set'}</b> · Rebrickable key <b>{rebrickable.key ? 'set' : 'not set'}</b> · Brickset key <b>{brickset.key ? 'set' : 'not set'}</b> · Alerts <b>{alerts ? 'on' : 'off'}</b></p>
+        {version && <VersionInfo initial={version} />}
+        <p>Signed in as <b>{user}</b> · Auth mode <b>{authMode}</b> · BrickLink keys <b>{priced ? 'set' : 'not set'}</b> · Rebrickable key <b>{rebrickable?.key ? 'set' : 'not set'}</b> · Brickset key <b>{brickset?.key ? 'set' : 'not set'}</b> · Alerts <b>{alerts ? 'on' : 'off'}</b></p>
       </section>
 
-      <Credits />
+          <Credits />
+        </>
+      )}
     </div>
   );
 }
@@ -243,7 +281,7 @@ function RebrickableSection({ initial }: { initial: RebrickableStatus }) {
       <section className={section}>
         <h2 className={h2}>Rebrickable</h2>
         <p className="text-sm text-fg-3">
-          Add a free key from your Rebrickable profile (Settings → API) in App settings → Service keys (or as <code className="rounded-chip bg-muted px-1">REBRICKABLE_API_KEY</code>) to get themes, minifig counts and What can I build?
+          Add a free key from your Rebrickable profile (Settings → API) under Service keys at the top of this page (or as <code className="rounded-chip bg-muted px-1">REBRICKABLE_API_KEY</code>) to get themes, minifig counts and What can I build?
         </p>
       </section>
     );
@@ -288,7 +326,7 @@ function CatalogFiles({ catalog }: { catalog: RebrickableStatus['stats']['catalo
   const day = (iso: string | null) => (iso ? iso.slice(0, 10) : null);
   const num = (n: number | null) => (n ?? 0).toLocaleString();
   if (catalog.mode === 'off') {
-    return <p className="text-sm text-fg-3">Catalog downloads are off (App settings → Rebrickable): themes and sets are asked of the API one by one.</p>;
+    return <p className="text-sm text-fg-3">Catalog downloads are off (the Rebrickable options below): themes and sets are asked of the API one by one.</p>;
   }
   return (
     <div className="space-y-1 text-sm">
@@ -326,7 +364,7 @@ function BricksetSection({ initial }: { initial: BricksetStatus }) {
       <section className={section}>
         <h2 className={h2}>Brickset</h2>
         <p className="text-sm text-fg-3">
-          Add a free key from brickset.com (your account → API) in App settings → Service keys (or as <code className="rounded-chip bg-muted px-1">BRICKSET_API_KEY</code>) to see each set&apos;s original retail price, your gain over retail, and which sets are retiring.
+          Add a free key from brickset.com (your account → API) under Service keys at the top of this page (or as <code className="rounded-chip bg-muted px-1">BRICKSET_API_KEY</code>) to see each set&apos;s original retail price, your gain over retail, and which sets are retiring.
         </p>
       </section>
     );
@@ -375,7 +413,7 @@ function BarcodeSection({ status: { caps, saved, community } }: { status: Barcod
   return (
     <section id="barcodes" className={section}>
       <h2 className={h2}>Barcode scanning</h2>
-      {!caps.scanning ? <p className="text-sm text-fg-3">Turned off in App settings → Barcode scanning.</p> : (
+      {!caps.scanning ? <p className="text-sm text-fg-3">Turned off in the Barcode scanning options below.</p> : (
         <>
           <p className="text-sm text-fg-3">
             <Link href="/scan" className="font-medium text-link hover:underline">Scan</Link> the UPC or EAN on a box to add it.{' '}
@@ -652,7 +690,7 @@ function AlertsSection() {
           <p className="text-sm text-fg-3">
             Alerts go to <b className="text-fg">{info.channels.join(', ')}</b>: wishlist sets under your target or swinging in price, sets you own that move in value, reach your sell target or retire soon, the collection’s value, retirements, Designer Program dates
             {info.syncAlert ? ', and syncs that fail or finish with problems (once per problem, and once when it clears)' : ''}.
-            {!info.syncAlert && <> Sync problem alerts are off (App settings → Alerts).</>}
+            {!info.syncAlert && <> Sync problem alerts are off (Alert options below).</>}
           </p>
           {error && <Banner kind="error">{error}</Banner>}
           <Button variant="secondary" loading={testing} onClick={test}>Send a test alert</Button>

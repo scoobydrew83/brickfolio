@@ -66,7 +66,7 @@ Brickfolio can add each set's theme (for example *Icons › Botanical Collection
 
 The Rebrickable part runs at the end of each BrickLink sync. It matches every set once (about two seconds per set, to stay under Rebrickable's rate limit) and then only new sets; sets Rebrickable doesn't know are asked again after 30 days. Once sets have themes, the Sets page shows a Theme filter.
 
-**Settings → Rebrickable** shows how many sets have a theme and how many builds were found. **Test key** makes one call with your key and shows what Rebrickable said. **Sync Rebrickable now** runs just the Rebrickable part, without BrickLink, and asks again about sets it didn't know. Without BrickLink keys, the daily job still runs the Rebrickable part.
+**Settings → Services → Rebrickable** shows how many sets have a theme and how many builds were found. **Test key** makes one call with your key and shows what Rebrickable said. **Sync Rebrickable now** runs just the Rebrickable part, without BrickLink, and asks again about sets it didn't know. Without BrickLink keys, the daily job still runs the Rebrickable part.
 
 If nothing fills in, use **Test key** first. "Invalid token" means the key is wrong. "Couldn't reach rebrickable.com" means the container has no internet access or DNS. "Key not set" means the variable isn't reaching the container: in Coolify, add `REBRICKABLE_API_KEY` in the Environment Variables tab and redeploy.
 
@@ -76,7 +76,7 @@ If nothing fills in, use **Test key** first. "Invalid token" means the key is wr
 - **`owned`**: themes, colours, and only the sets you own, want or have alternate builds of. The default (and the most) on Cloudflare D1, whose free plan allows 100,000 written rows a day.
 - **`off`**: no downloads; themes and sets are asked of the API one by one, as before.
 
-LEGO element IDs are matched to BrickLink part and colour numbers through the ID map below, so they fill in over the first few syncs as the map does. **Settings → Rebrickable** lists each file with its rows, date and any error. A file that fails (Rebrickable unreachable, or its columns changed) keeps the copy you had and is tried again at the next sync.
+LEGO element IDs are matched to BrickLink part and colour numbers through the ID map below, so they fill in over the first few syncs as the map does. **Settings → Services → Rebrickable** lists each file with its rows, date and any error. A file that fails (Rebrickable unreachable, or its columns changed) keeps the copy you had and is tried again at the next sync.
 
 **Parts lists.** With the key, a new set's parts list comes from Rebrickable (its inventory from the catalog downloads when they have the set, else the API, plus one call for its minifigures), turned into BrickLink part and colour numbers through the ID map below, so it costs no BrickLink call. BrickLink's list is used instead when Rebrickable doesn't know the set, or when more than `REBRICKABLE_PARTS_MAX_UNMAPPED` percent of its lots (default 2) have no BrickLink number yet. Rebrickable has no BrickLink minifigure numbers, so a set with a figure Brickfolio hasn't seen yet takes its minifigures from BrickLink's list (one BrickLink call), and Brickfolio remembers which Rebrickable figure is which BrickLink one when it can tell for certain; sets with figures it already knows cost no BrickLink call. The server log says how many lists came from each and how many figures were learned. Lists you already have stay as they are; **Refresh parts list** fetches one again (a set with parts marked missing keeps its list's source, and a refresh that would lose a marked part is refused and says which). Piece counts can differ slightly from BrickLink's. `REBRICKABLE_PARTS=off` keeps every list on BrickLink.
 
@@ -86,7 +86,7 @@ With the same key, each sync also looks up alternate builds of your sets and the
 
 **Loose parts** (Parts → Loose parts) imports BrickLink XML and Rebrickable parts CSVs. A Rebrickable CSV uses Rebrickable's part and colour numbers; they're matched to BrickLink's through the ID map above, and numbers it doesn't know yet are asked of Rebrickable with this key. Without the key, those lines are kept as they are and don't count in What can I build? until they're matched. **Add a build** with a Rebrickable MOC number also needs the key for its name and parts list (only if the designer shares it). BrickLink XML needs no key. Nothing else to configure.
 
-Rebrickable doesn't share every build's parts list through its API: designers can keep one private or sell it with the instructions, and Rebrickable answers "You do not have permission" for those. Brickfolio notes each such build, skips it, and asks again after 90 days. **Settings → Rebrickable** shows how many there are, and **What can I build?** lists them with a link to each on Rebrickable. If none of your builds' lists come through, the sync stops asking after five refusals, so it doesn't spend calls.
+Rebrickable doesn't share every build's parts list through its API: designers can keep one private or sell it with the instructions, and Rebrickable answers "You do not have permission" for those. Brickfolio notes each such build, skips it, and asks again after 90 days. **Settings → Services → Rebrickable** shows how many there are, and **What can I build?** lists them with a link to each on Rebrickable. If none of your builds' lists come through, the sync stops asking after five refusals, so it doesn't spend calls.
 
 ### Optional: Brickset key (retail prices and retirement)
 
@@ -94,16 +94,16 @@ Rebrickable doesn't share every build's parts list through its API: designers ca
 - each set's retail price and how much it has gained (or lost) since, and the whole collection's gain over retail;
 - a **Retiring** chip on sets and wishlist items expected to retire within about six months, and **Retired** once they have;
 - an **Availability** filter on the Sets page (Available, Retiring soon, Retired).
-- **Building instructions** on each set's Instructions tab: links to LEGO's instruction PDFs (Brickset's `getInstructions2`; kept for a week per server). LEGO prints the same booklets for North America (V29) and Europe and the rest of the world (V39); **App settings → Brickset → Instructions region** shows one region's (`INSTRUCTIONS_REGION`).
+- **Building instructions** on each set's Instructions tab: links to LEGO's instruction PDFs (Brickset's `getInstructions2`; kept for a week per server). LEGO prints the same booklets for North America (V29) and Europe and the rest of the world (V39); **Settings → Services → Brickset → Instructions region** shows one region's (`INSTRUCTIONS_REGION`).
 
 1. Sign in to Brickset, open your account's **API** page, and request a key (free for personal use).
 2. Set it as `BRICKSET_API_KEY` and restart (in Coolify, add it under Environment Variables and redeploy).
 
-Each sync asks Brickset about sets it hasn't checked in 30 days, 50 sets per call and at most 10 calls, to stay well inside the key's daily limit. Since November 2026 every Brickset call counts against that limit (before, only set lookups did). Retail prices are stored in your collection currency when Brickset has it (USD, GBP, CAD or EUR), otherwise in USD; the gain is only shown when the currencies match. **Settings → Brickset** shows the counts and has **Test key** and **Sync Brickset now**. Prices you could sell for still come only from BrickLink. Once other price sources are stored, **Settings → Currency → Value source** can choose which one Est. Value uses.
+Each sync asks Brickset about sets it hasn't checked in 30 days, 50 sets per call and at most 10 calls, to stay well inside the key's daily limit. Since November 2026 every Brickset call counts against that limit (before, only set lookups did). Retail prices are stored in your collection currency when Brickset has it (USD, GBP, CAD or EUR), otherwise in USD; the gain is only shown when the currencies match. **Settings → Services → Brickset** shows the counts and has **Test key** and **Sync Brickset now**. Prices you could sell for still come only from BrickLink. Once other price sources are stored, **Settings → General → Value source** can choose which one Est. Value uses.
 
 ### Optional: sync with Rebrickable and Brickset
 
-**Settings → Sync with Rebrickable and Brickset** keeps the sets you own and your wishlist the same in Brickfolio and on either site, both ways. It needs that site's key (`REBRICKABLE_API_KEY` or `BRICKSET_API_KEY`, above).
+**Settings → Services → Sync with Rebrickable and Brickset** keeps the sets you own and your wishlist the same in Brickfolio and on either site, both ways. It needs that site's key (`REBRICKABLE_API_KEY` or `BRICKSET_API_KEY`, above).
 
 1. Enter your username (or email) and password for the site and choose **Connect**. Brickfolio signs in once and keeps only the site's sign-in token (Rebrickable's user token, Brickset's user hash), never the password. **Disconnect** forgets the token.
 2. Brickfolio shows what the first sync would change. Choose **Sync now** to run it. From then on, the nightly sync includes the site; **Preview** shows what a sync would change at any time.
@@ -157,9 +157,9 @@ Only the barcode goes to a lookup service, never anything about your collection.
 
 #### The community list
 
-`lib/barcode/data/community.json` in the [public Brickfolio repository](https://github.com/scoobydrew83/brickfolio) holds barcodes, minifigure box codes and Rebrickable → BrickLink minifigure numbers that users confirmed and a maintainer reviewed, under CC0. The minifigure numbers let parts lists from Rebrickable skip the BrickLink call for figures on the list. Each installation downloads it in the daily sync, or from **Settings → Barcode scanning → Update now**. Only an unchanged-or-not check is sent, nothing about you. Codes in dispute are skipped. Your own confirmations always win over the list. `COMMUNITY_LIST=off` turns it off, and `COMMUNITY_LIST_URL` points at a copy of your own.
+`lib/barcode/data/community.json` in the [public Brickfolio repository](https://github.com/scoobydrew83/brickfolio) holds barcodes, minifigure box codes and Rebrickable → BrickLink minifigure numbers that users confirmed and a maintainer reviewed, under CC0. The minifigure numbers let parts lists from Rebrickable skip the BrickLink call for figures on the list. Each installation downloads it in the daily sync, or from **Settings → Services → Barcode scanning → Update now**. Only an unchanged-or-not check is sent, nothing about you. Codes in dispute are skipped. Your own confirmations always win over the list. `COMMUNITY_LIST=off` turns it off, and `COMMUNITY_LIST_URL` points at a copy of your own.
 
-To contribute, use **Settings → Barcode scanning → Share my codes**. It exports only the codes you confirmed yourself (barcode and set number, box code and figure: nothing else from your collection) as a prefilled GitHub issue or a file for a pull request. A checkbox (off by default) adds the minifigure numbers your server matched from your sets' parts lists; they're catalogue facts, but they hint at which sets you own. See [CONTRIBUTING.md](../CONTRIBUTING.md#community-barcodes).
+To contribute, use **Settings → Services → Barcode scanning → Share my codes**. It exports only the codes you confirmed yourself (barcode and set number, box code and figure: nothing else from your collection) as a prefilled GitHub issue or a file for a pull request. A checkbox (off by default) adds the minifigure numbers your server matched from your sets' parts lists; they're catalogue facts, but they hint at which sets you own. See [CONTRIBUTING.md](../CONTRIBUTING.md#community-barcodes).
 
 ### Part-out value and BrickLink's daily limit
 
@@ -169,7 +169,7 @@ A set's page shows what it would fetch sold as parts. With a Rebrickable key, pa
 
 After each sync Brickfolio can send one message when wishlist sets drop under your target, when a wish's price swings `PRICE_SWING_PCT` percent (default 10), when a wish retires within `RETIRE_ALERT_DAYS` days, when a followed Designer Program pre-order opens or closes, and when a sync fails or finishes with problems. Your own flows can also post retailer offers to `POST /api/v1/prices` for deal alerts.
 
-Set at least one channel: `ALERT_WEBHOOK_URL` (ntfy, Discord, or JSON for n8n, Home Assistant and the like), `ALERT_EMAIL_TO`, Telegram, Pushover or Gotify. Set `APP_URL` so alerts link back to the app. **Settings → Alerts and sync** has **Send a test alert** and shows the last ten syncs.
+Set at least one channel: `ALERT_WEBHOOK_URL` (ntfy, Discord, or JSON for n8n, Home Assistant and the like), `ALERT_EMAIL_TO`, Telegram, Pushover or Gotify. Set `APP_URL` so alerts link back to the app. **Settings → Alerts and email** has **Send a test alert** and shows the last ten syncs.
 
 [alerts.md](alerts.md) has every alert, every channel, the JSON payload and examples for n8n and Home Assistant.
 
@@ -199,7 +199,7 @@ Each send waits at most 10 seconds. Failures are reported with the provider's er
 
 Brickfolio is also an MCP server, at `/api/mcp` on your own address, so Claude (or any assistant that speaks the Model Context Protocol) can answer questions like "what's my most valuable retired set?" or "which sets retire before March?". Its tools are read-only: collection summary, set search and details, wishlist, Retirement Radar, Designer Program, minifigures, parts search, value history and barcode lookup (saved barcodes only). Set `MCP_WRITE=on` to also let it add sets and copies, change or remove copies (including marking one sold) and change the wishlist, with the same permissions as the app; see [docs/api.md](api.md#write-tools-mcp_writeon). With Better Auth sign-in, clients can also connect with OAuth instead of a token ([docs/api.md](api.md#connect-with-oauth-better-auth-sign-in)).
 
-1. Create a token in **Settings → API tokens**.
+1. Create a token in **Settings → People and sharing → API tokens**.
 2. In Claude Code: `claude mcp add --transport http brickfolio https://your-host/api/mcp --header "Authorization: Bearer <token>"`. Other clients take the same URL and header.
 
 The client has to reach your server: on Tailscale, run it on a device in your tailnet; behind Cloudflare Access, add a service token or bypass rule for `/api/mcp`, as for the REST API.
@@ -208,7 +208,7 @@ The client has to reach your server: on Tailscale, run it on a device in your ta
 
 A set's page can show its LDraw model in 3D and step through how it's built. Brickfolio needs two things:
 
-1. **The LDraw parts library** on the server. With Docker or Coolify it lives in the data volume at `/data/ldraw`: open **Settings → 3D models** and click **Download the LDraw library** (about 90 MB; it unzips in the background, and **Update the library** fetches a newer one later). From a terminal instead: `npm run ldraw:download`, or in the container `node scripts/ldraw-download.mjs`.
+1. **The LDraw parts library** on the server. With Docker or Coolify it lives in the data volume at `/data/ldraw`: open **Settings → Services → 3D models** and click **Download the LDraw library** (about 90 MB; it unzips in the background, and **Update the library** fetches a newer one later). From a terminal instead: `npm run ldraw:download`, or in the container `node scripts/ldraw-download.mjs`.
 
    To use a copy you already have, unzip `complete.zip` from [library.ldraw.org](https://library.ldraw.org) anywhere and set `LDRAW_LIBRARY_DIR` to that folder (the one with `parts/`, `p/` and `LDConfig.ldr`). On Cloudflare, put the same files in a public bucket and set `LDRAW_LIBRARY_URL` to its address instead. When `LDRAW_LIBRARY_URL` is set it takes precedence over `LDRAW_LIBRARY_DIR`.
 2. **A model for each set you want to see.** Many older official sets have one in the [LDraw Official Model Repository](https://library.ldraw.org/omr) (OMR). Brickfolio fetches them for you:
@@ -248,10 +248,10 @@ Everything the app stores lives in the `data` volume: the database, daily backup
 
 ## Settings or variables
 
-Most options, and the service keys, can be set in the app, under **Settings → App settings**, instead of as server variables. A value saved there wins over the variable; leave a field empty to use the variable again (or the default). Each field says where its value comes from. Only admins can change them, and the demo can't.
+Most options, and the service keys, can be set in the app instead of as server variables. Each sits with its feature: service keys and the Rebrickable, Brickset, barcode and photo options on **Settings → Services**; alert channels, email and alert thresholds on **Settings → Alerts and email**; the rest on **Settings → Advanced**. A value saved there wins over the variable; leave a field empty to use the variable again (or the default). Each field says where its value comes from. Only admins can change them, and the demo can't.
 
-**In Settings → App settings** (the variable still works, as the fallback):
-- Alerts: `ALERT_EMAIL_TO`, `ALERT_WEBHOOK_FORMAT`, `PRICE_SWING_PCT`, `RETIRE_ALERT_DAYS`, `DESIGNER_ALERT_DAYS`, `OFFER_MAX_AGE_DAYS`, `SYNC_ALERT`. The defaults for sets you own (`OWNED_SWING_PCT`, `COLLECTION_SWING_PCT`) are under **Alerts and sync → Sets you own**.
+**Settable in the app** (the variable still works, as the fallback):
+- Alerts: `ALERT_EMAIL_TO`, `ALERT_WEBHOOK_FORMAT`, `PRICE_SWING_PCT`, `RETIRE_ALERT_DAYS`, `DESIGNER_ALERT_DAYS`, `OFFER_MAX_AGE_DAYS`, `SYNC_ALERT`. The defaults for sets you own (`OWNED_SWING_PCT`, `COLLECTION_SWING_PCT`) are under **Settings → Alerts and email → Sets you own**.
 - Sync budgets: `OTHER_GUIDE_DAILY_CALLS`, `PARTOUT_DAILY_CALLS`.
 - Brickset: `INSTRUCTIONS_REGION`.
 - Rebrickable: `REBRICKABLE_PARTS`, `REBRICKABLE_PARTS_MAX_UNMAPPED`, `REBRICKABLE_CATALOG`, `REBRICKABLE_ID_PAGES_PER_SYNC`, `REBRICKABLE_ALTERNATES_PER_SYNC`, `REBRICKABLE_ALTERNATES_RECHECK_DAYS`.
@@ -265,7 +265,7 @@ Most options, and the service keys, can be set in the app, under **Settings → 
 - the host: `PORT`, `TZ`, `TS_*`, `CLOUDFLARE_TUNNEL_TOKEN`, `SYNC_HOUR` (on Cloudflare the schedule is in `wrangler.jsonc`), `SYNC_TIME_LIMIT`;
 - folders and download addresses: `IMAGE_CACHE_DIR`, `LDRAW_LIBRARY_DIR`, `BACKUP_DIR`, the `*_URL` overrides and `OCR_ASSETS_URL`.
 
-**Keys, tokens and passwords** can be saved in **Settings → App settings** too, once the server has **`SETTINGS_SECRET`** (32 or more random characters, for example from `openssl rand -base64 32`):
+**Keys, tokens and passwords** can be saved in the app too (**Settings → Services** and **Settings → Alerts and email**), once the server has **`SETTINGS_SECRET`** (32 or more random characters, for example from `openssl rand -base64 32`):
 - service keys: the four `BRICKLINK_*` values, `REBRICKABLE_API_KEY`, `BRICKSET_API_KEY`, `COMPARETHEBRICKS_API_KEY`, `BRICKECONOMY_API_KEY`;
 - alert channels: `ALERT_WEBHOOK_URL`, `ALERT_TELEGRAM_*`, `ALERT_PUSHOVER_*`, `ALERT_GOTIFY_*`;
 - email: `EMAIL_PROVIDER`, `EMAIL_FROM`, `SMTP_*`, `RESEND_API_KEY`, `POSTMARK_SERVER_TOKEN`, `AWS_SES_REGION`, `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_EMAIL_API_TOKEN`. **Send a test email** checks them.
@@ -410,11 +410,11 @@ The app checks Access's signed JWT on every request, so knowing the hostname or 
 Brickfolio has no logins of its own: Tailscale or Cloudflare Access says who someone is, and `ALLOWED_USERS` (optional) says who may come in at all. `ADMIN_USERS` then says who runs the place:
 
 - **Unset** (the default, and how every earlier version worked): everyone allowed in is an admin and can do everything.
-- **Set** to one or more logins: those are the admins. Everyone else starts with nothing until an admin gives them a role in a collection under **Settings → People**: **viewer** (sees it), **editor** (also adds, changes and removes its sets and minifigures) or **owner** (also chooses who else can, and makes share links for it). Admins can also make someone an admin there, on top of `ADMIN_USERS`. People appear in the list after their first visit, or add them beforehand by their Tailscale login or Access email.
+- **Set** to one or more logins: those are the admins. Everyone else starts with nothing until an admin gives them a role in a collection under **Settings → People and sharing**: **viewer** (sees it), **editor** (also adds, changes and removes its sets and minifigures) or **owner** (also chooses who else can, and makes share links for it). Admins can also make someone an admin there, on top of `ADMIN_USERS`. People appear in the list after their first visit, or add them beforehand by their Tailscale login or Access email.
 
 ### Banning, deleting and other admin tools
 
-Click someone in **Settings → People** (or use the **⋯** menu on their row) for their panel: their role and collections, password, and these. Nobody can ban, delete or act as themselves, or an admin listed in `ADMIN_USERS`; only admins see the panel. Each asks for confirmation first.
+Click someone in **Settings → People and sharing** (or use the **⋯** menu on their row) for their panel: their role and collections, password, and these. Nobody can ban, delete or act as themselves, or an admin listed in `ADMIN_USERS`; only admins see the panel. Each asks for confirmation first.
 
 - **Ban** (a reason only admins see, and until when: until you unban them, 1, 7 or 30 days, or a date). Their sessions end at once and they can't sign in by any method (password, emailed link, passkey, Google, GitHub or Apple) or use their API tokens until the ban ends. In the Tailscale and Cloudflare Access modes the proxy still lets them through, but Brickfolio gives them no access. **Unban** ends it early.
 - **Delete** (type their email to confirm) removes them with their roles in every collection, their invitations (to them and from them), API tokens, passkeys, two-factor and sessions. Their sets stay. With Tailscale or Access, someone the proxy still lets in comes back as a new person with no access on their next visit: ban them, or take them out of `ALLOWED_USERS`.
@@ -435,9 +435,9 @@ BETTER_AUTH_URL=https://brickfolio.example.com
 ```
 
 - **The first account is an admin.** Open the app, choose **Create an account**, and sign up. Do it right after deploying: until then anyone who reaches the page can be first.
-- **Sign-up is then closed.** With [email](#optional-email) set up, `ALLOWED_USERS` (comma-separated emails) lets those emails create their own account and `BETTER_AUTH_OPEN_SIGNUP=1` lets anyone (they start with no collections). Either way they confirm their address from an emailed link before they can sign in, so nobody can claim an address listed in `ALLOWED_USERS` or `ADMIN_USERS`. Without email, sign-up stays closed (except [with Google or GitHub](#sign-in-with-google--github), which confirm the address themselves). Otherwise an admin adds people in **Settings → People** and gives them a password there (**Set password**) or a **Reset link**. Without email set up, the link is shown once to copy: send it privately, it works like a password for an hour.
+- **Sign-up is then closed.** With [email](#optional-email) set up, `ALLOWED_USERS` (comma-separated emails) lets those emails create their own account and `BETTER_AUTH_OPEN_SIGNUP=1` lets anyone (they start with no collections). Either way they confirm their address from an emailed link before they can sign in, so nobody can claim an address listed in `ALLOWED_USERS` or `ADMIN_USERS`. Without email, sign-up stays closed (except [with Google or GitHub](#sign-in-with-google--github), which confirm the address themselves). Otherwise an admin adds people in **Settings → People and sharing** and gives them a password there (**Set password**) or a **Reset link**. Without email set up, the link is shown once to copy: send it privately, it works like a password for an hour.
 - `ADMIN_USERS` still adds admins, and roles work as in [People and permissions](#people-and-permissions).
-- **Moving an existing install over:** people keep their roles, but have no password yet. Before switching, set `BETTER_AUTH_SECRET` and give yourself one in **Settings → People → Set password** while signed in the old way. You stay an admin after the switch (even if you were one only because `ADMIN_USERS` was unset), and can then make others admins. Someone removed from `ALLOWED_USERS` is refused by Better Auth's own endpoints (`/api/auth/organization/*`, `/admin/*`, `/api-key/*`) as well as the app.
+- **Moving an existing install over:** people keep their roles, but have no password yet. Before switching, set `BETTER_AUTH_SECRET` and give yourself one in **Settings → People and sharing → Set password** while signed in the old way. You stay an admin after the switch (even if you were one only because `ADMIN_USERS` was unset), and can then make others admins. Someone removed from `ALLOWED_USERS` is refused by Better Auth's own endpoints (`/api/auth/organization/*`, `/admin/*`, `/api-key/*`) as well as the app.
 - **Sign-in links:** with email set up, the sign-in page also offers **Email me a sign-in link**. The link works once, for 10 minutes, and confirms the address. New accounts follow the same rules as above; nothing is sent to an address that couldn't sign in. At most 5 requests per 5 minutes from one IP.
 - **Tailscale logins that aren't email addresses** (GitHub logins, `name@github`) can't be Better Auth accounts. Stay on `AUTH_MODE=tailscale` for those.
 
@@ -461,14 +461,14 @@ Migration 0036 adds the `passkey` and `two_factor` tables and `user.two_factor_e
 - **Passkeys:** signed-in people add them on their account page (a name each; rename or delete them there) and then use **Sign in with a passkey**, or pick one from the browser's autofill. A passkey belongs to the site's hostname, taken from `BETTER_AUTH_URL`: set it to the address people use (it must be HTTPS, or `http://localhost`), and don't change the hostname later, or the passkeys stop working (people can still use their password). Adding one needs a sign-in from the last day.
 - **Two-factor:** on the account page, enter your password, scan the QR code with an authenticator app (or type the key), confirm with a code, and save the 10 backup codes shown (once; each works once; **New backup codes** replaces them). From then on, password sign-in and emailed sign-in links ask for a code (**Don't ask again on this device** skips it for 30 days). An emailed link only proves you can read the inbox, so it isn't enough on its own. Turning it off needs the password. Only authenticator-app codes: no SMS or email codes.
 - **A passkey sign-in doesn't ask for the two-factor code:** a passkey is already two factors (the device and its PIN or biometric). Neither does a Google, GitHub or Apple sign-in: that account has its own sign-in and two-factor.
-- Lost the app and the backup codes? An admin's **Set password** or a **Reset link** doesn't turn two-factor off; an admin's **Reset two-factor** in that person's panel under **Settings → People** does (and signs them out), see [Banning, deleting and other admin tools](#banning-deleting-and-other-admin-tools).
+- Lost the app and the backup codes? An admin's **Set password** or a **Reset link** doesn't turn two-factor off; an admin's **Reset two-factor** in that person's panel under **Settings → People and sharing** does (and signs them out), see [Banning, deleting and other admin tools](#banning-deleting-and-other-admin-tools).
 - Someone taken out of `ALLOWED_USERS` (or whose address isn't confirmed) can't sign in with a passkey either, and their existing sessions stop working.
 ### Inviting people
 
 Admins (to any collection) and a collection's owners (to theirs) can invite someone by email under **Settings → Invitations** (below People; owners find it under their collections' members), as viewer, editor or owner. Viewers and editors can't invite, and Better Auth's own invitation endpoints (`/api/auth/organization/invite-member`, `accept-invitation`, `reject-invitation`, `cancel-invitation`) follow the same rules.
 
 - **With [email](#optional-email)** the invitation is mailed. The link opens `/invite/<id>`, where they sign in, or create an account for that address even while sign-up is closed. A new account confirms its address from an emailed link, which brings them back to accept.
-- **Without email** the link is shown to copy and send yourself (**Copy link** in the pending list shows it again). The link by itself proves nothing about who opened it, so it can't create an account: the person needs an account for that address already (for example one you gave a password in **Settings → People**, or a provider sign-in), then signs in and accepts.
+- **Without email** the link is shown to copy and send yourself (**Copy link** in the pending list shows it again). The link by itself proves nothing about who opened it, so it can't create an account: the person needs an account for that address already (for example one you gave a password in **Settings → People and sharing**, or a provider sign-in), then signs in and accepts.
 - Accepting needs a signed-in, confirmed address that matches the invitation. The role is given with the inviter's rights at that moment: if they've since lost the collection, the invitation no longer works.
 - Invitations expire after 7 days, and can be cancelled from the pending list. Inviting the same address again replaces the earlier link. Pending invitations count toward a collection's 90-member limit. An address that `ALLOWED_USERS` leaves out can't be invited.
 - Someone already signed in sees their pending invitations on their **Account** page too.
@@ -479,7 +479,7 @@ The person icon in the header opens **Account** (only with `AUTH_MODE=better-aut
 
 ## API tokens
 
-Scripts, the mobile app, n8n and MCP clients sign in with an API token from **Settings → API tokens**. Send it as `Authorization: Bearer <token>` (or `x-api-key: <token>`) to `/api/v1` or `/api/mcp`. It's shown once; the server keeps only its SHA-256 hash.
+Scripts, the mobile app, n8n and MCP clients sign in with an API token from **Settings → People and sharing → API tokens**. Send it as `Authorization: Bearer <token>` (or `x-api-key: <token>`) to `/api/v1` or `/api/mcp`. It's shown once; the server keeps only its SHA-256 hash.
 
 - **Whose it is:** a token acts with the current roles of the person who made it, so changing their roles changes what it can do, and it stops working when they're taken out of `ALLOWED_USERS` or deleted. Everyone sees and revokes their own; admins see everyone's.
 - **No owner:** tokens made before 0.18.0, or with `AUTH_MODE=none`, belong to nobody and act as an admin. Admins see them as "no owner, acts as admin" and revoke them there; if one belongs to someone who isn't an admin, revoke it and have them make a new one.
@@ -489,7 +489,7 @@ Scripts, the mobile app, n8n and MCP clients sign in with an API token from **Se
 
 ## Share a read-only link
 
-**Settings → Share links** creates a link like `https://<host>/share/bfs_…` that shows your sets (and, if you choose, minifigures, values, locations and notes) to anyone who has it. There's no editing, no settings and no API. The link is shown once; revoke it in Settings and it stops working at once. Unknown, revoked and expired links all get the same 404.
+**Settings → People and sharing → Share links** creates a link like `https://<host>/share/bfs_…` that shows your sets (and, if you choose, minifigures, values, locations and notes) to anyone who has it. There's no editing, no settings and no API. The link is shown once; revoke it in Settings and it stops working at once. Unknown, revoked and expired links all get the same 404.
 
 The share pages need no login, but your app may not be reachable from the internet. To open only `/share`:
 

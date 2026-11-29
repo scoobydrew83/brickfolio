@@ -16,7 +16,7 @@ Brickfolio's aim is to say what your collection is worth today, priced from what
 - A set's Est. Value is the average sold price for its condition, less its missing pieces.
 - Each set's page shows BrickLink's new and used sold prices side by side, and built and sealed copies are each valued from their own condition.
 - Every money figure says where it came from. Other sources (Brickset retail prices, retailer offers your flows post) are listed next to it and never averaged in.
-- **Settings → Currency → Value source** picks the one source Est. Value comes from, BrickLink by default. A set with no value from the chosen source shows none.
+- **Settings → General → Value source** picks the one source Est. Value comes from, BrickLink by default. A set with no value from the chosen source shows none.
 
 ## Why no BrickOwl or BrickEconomy prices?
 
@@ -67,7 +67,7 @@ Yes, with a REST sensor reading `GET /api/v1/history`. It answers with one row p
 { "history": [ { "date": "2026-11-25", "sets": 42, "copies": 51, "estValue": 6120.5, "avgSold": 6480.25, "pieces": 61234 } ] }
 ```
 
-The last row is today's, saved after each sync. Create an API token in **Settings → API tokens**, put it in Home Assistant's `secrets.yaml` as `brickfolio_auth: "Bearer <your-token>"`, then add to `configuration.yaml`:
+The last row is today's, saved after each sync. Create an API token in **Settings → People and sharing → API tokens**, put it in Home Assistant's `secrets.yaml` as `brickfolio_auth: "Bearer <your-token>"`, then add to `configuration.yaml`:
 
 ```yaml
 rest:

@@ -24,10 +24,10 @@ Most alerts are checked at the end of each sync, after the prices are updated. E
 | **Designer Program** | A watched project's pre-order opens within this many days, or closes within 3 days. | `DESIGNER_ALERT_DAYS` (default `7`; `0` turns it off) |
 | **Retailer offer** | An offer your own flow posted is at or under a wish's target. | `OFFER_MAX_AGE_DAYS` (default `3`) |
 | **Sync problem** | A sync failed or finished with problems, and again when a sync is clean. | `SYNC_ALERT=off` turns it off |
-| **Set value swing** | A set you own moved this many percent or more in value (per copy), up or down. | Settings → Alerts and sync → Sets you own (default 15; `OWNED_SWING_PCT` before it's saved); per set on its page |
-| **Collection swing** | Your whole collection's Est. Value moved this many percent or more. | Settings → Alerts and sync (default 5; `COLLECTION_SWING_PCT`) |
+| **Set value swing** | A set you own moved this many percent or more in value (per copy), up or down. | Settings → Alerts and email → Sets you own (default 15; `OWNED_SWING_PCT` before it's saved); per set on its page |
+| **Collection swing** | Your whole collection's Est. Value moved this many percent or more. | Settings → Alerts and email (default 5; `COLLECTION_SWING_PCT`) |
 | **Sell target** | A copy of a set you own is worth at least the sell target you gave it. | The set's page → Alerts |
-| **Owned set retiring** | A set you own has a Brickset exit date within this many days. Needs `BRICKSET_API_KEY`. | Settings → Alerts and sync (default 60; `RETIRE_ALERT_DAYS`) |
+| **Owned set retiring** | A set you own has a Brickset exit date within this many days. Needs `BRICKSET_API_KEY`. | Settings → Alerts and email (default 60; `RETIRE_ALERT_DAYS`) |
 
 How each one avoids repeating itself:
 
@@ -107,7 +107,7 @@ The read-only demo (`DEMO_MODE=on`) sends no alerts.
 
 ## Test it
 
-**Settings → Alerts and sync** lists the channels in use and whether sync problem alerts are on. **Send a test alert** sends "Brickfolio test alert" to every channel and says which ones failed. The same page shows the last ten syncs with their messages.
+**Settings → Alerts and email** lists the channels in use and whether sync problem alerts are on. **Send a test alert** sends "Brickfolio test alert" to every channel and says which ones failed. The same page shows the last ten syncs with their messages.
 
 ## Links back to the app
 
@@ -149,7 +149,7 @@ With the JSON format, each alert is one POST with `Content-Type: application/jso
 
 Your own flow (n8n, a script, a spreadsheet) can post offers it finds to `POST /api/v1/prices`. When the lowest recent offer for a wish, in its condition and your currency, is at or under your target, the alert channels get one message naming the retailer and linking to the offer. The check runs right after a post, not only at the next sync. The Wishlist page shows the best offer next to the BrickLink price. Offers count for `OFFER_MAX_AGE_DAYS` (default 3) and never change Est. Value. Brickfolio doesn't scrape stores; feed it only from sources you're allowed to use.
 
-1. Create a token in **Settings → API tokens**.
+1. Create a token in **Settings → People and sharing → API tokens**.
 2. Post a batch (at most 200) with an `Idempotency-Key` header, so a retried run doesn't post twice:
 
    ```bash

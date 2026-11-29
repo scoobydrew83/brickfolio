@@ -28,7 +28,7 @@ export default function RadarView({ radar, projects, hasBrickset }: { radar: Rad
         <EmptyState title={hasBrickset ? 'No retirement dates yet' : 'Add a Brickset key to see retirement dates'}>
           {hasBrickset
             ? 'Brickset fills in retirement dates at the next sync. Sets it has no date for stay off the Radar.'
-            : <>Set <code>BRICKSET_API_KEY</code> on the server (see <Link href="/settings" className="text-link underline">Settings → Brickset</Link>). Brickfolio then fills in each set’s retail price and expected retirement date in the daily sync.</>}
+            : <>Set <code>BRICKSET_API_KEY</code> on the server (see <Link href="/settings/services" className="text-link underline">Settings → Services → Brickset</Link>). Brickfolio then fills in each set’s retail price and expected retirement date in the daily sync.</>}
         </EmptyState>
       ) : (
         <>

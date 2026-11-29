@@ -162,7 +162,7 @@ function CmfChecklist({ series, hasRebrickable, onTicked }: { series: CmfSeries[
         )}
       </div>
       {series.length === 0 ? (
-        <p className="text-sm text-fg-3">{hasRebrickable ? 'The series list fills in with the next Rebrickable sync (Settings → Rebrickable → Sync now).' : 'Set REBRICKABLE_API_KEY to load the Collectible Minifigures series.'}</p>
+        <p className="text-sm text-fg-3">{hasRebrickable ? 'The series list fills in with the next Rebrickable sync (Settings → Services → Rebrickable → Sync now).' : 'Set REBRICKABLE_API_KEY to load the Collectible Minifigures series.'}</p>
       ) : error ? (
         <p role="alert" className="text-sm text-danger">{error}</p>
       ) : pending && !list ? (

@@ -543,7 +543,7 @@ export async function syncRebrickableNow(): Promise<Result> {
 
 export type BricksetStatus = { key: boolean; stats: RetailStats };
 
-/** Settings → Brickset: whether the key is set and how many sets have retail prices and dates. */
+/** Settings → Services → Brickset: whether the key is set and how many sets have retail prices and dates. */
 export async function bricksetStatus(): Promise<BricksetStatus | null> {
   if (!(await allowed('admin'))) return null;
   const db = await getDb();

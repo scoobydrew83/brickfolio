@@ -94,7 +94,7 @@ Run each command and paste the value when asked. If Wrangler says the Worker doe
 npx wrangler secret put CF_ACCESS_TEAM_DOMAIN   # e.g. myteam.cloudflareaccess.com
 npx wrangler secret put CF_ACCESS_AUD           # the AUD tag from step 3
 npx wrangler secret put CRON_SECRET             # any long random string, e.g. from: openssl rand -hex 32
-npx wrangler secret put SETTINGS_SECRET         # optional: 32+ random characters (openssl rand -base64 32); lets you enter the keys below in Settings → App settings instead
+npx wrangler secret put SETTINGS_SECRET         # optional: 32+ random characters (openssl rand -base64 32); lets you enter the keys below in Settings → Services instead
 npx wrangler secret put BRICKLINK_CONSUMER_KEY
 npx wrangler secret put BRICKLINK_CONSUMER_SECRET
 npx wrangler secret put BRICKLINK_TOKEN         # BrickLink's "Token Value"
@@ -141,7 +141,7 @@ The Worker name in the dashboard must match `name` in `wrangler.jsonc`. Secrets 
 - **Share links:** to let people without Access open a share link, add Access applications for the same hostname with paths `share` and `_next/static`, each with a **Bypass / Everyone** policy. See [Share a read-only link](install.md#share-a-read-only-link).
 
 - **Sync schedule:** `triggers.crons` in `wrangler.jsonc`, in UTC (default `17 4 * * *`, 04:17 UTC). The cron calls `POST /api/v1/sync` with `CRON_SECRET`. `TZ` in `vars` sets the time zone for history dates.
-- **Images:** set photos in the app are resized by the Cloudflare Images binding (`IMAGES`). The free plan includes a monthly allowance of transformations. Share pages and offline scanning serve photos from a cache instead: create a bucket with `npx wrangler r2 bucket create brickfolio-images` and uncomment the `r2_buckets` block in `wrangler.jsonc` (binding `IMAGE_CACHE`). Without it, photos are passed through from BrickLink and not kept. **Settings → Image cache** shows how many are stored.
+- **Images:** set photos in the app are resized by the Cloudflare Images binding (`IMAGES`). The free plan includes a monthly allowance of transformations. Share pages and offline scanning serve photos from a cache instead: create a bucket with `npx wrangler r2 bucket create brickfolio-images` and uncomment the `r2_buckets` block in `wrangler.jsonc` (binding `IMAGE_CACHE`). Without it, photos are passed through from BrickLink and not kept. **Settings → Services → Image cache** shows how many are stored.
 - **Email (optional):** for Better Auth password reset and verification links. Cloudflare's [Email Service](https://developers.cloudflare.com/email-service/) sends to any address in beta on the Workers Paid plan (the free plan reaches only verified destination addresses). Onboard your domain under **Compute → Email Service → Email Sending**, uncomment the `send_email` block in `wrangler.jsonc`, and set the vars `EMAIL_PROVIDER=cloudflare` and `EMAIL_FROM` (an address on that domain). Or use `resend`, `postmark` or `ses` with their key as a secret (see [Optional: email](install.md#optional-email)). `smtp` doesn't work on Workers.
 - **Backups:** D1 has Time Travel (point-in-time restore for 30 days). For a file copy: `npx wrangler d1 export brickfolio --remote --output backup.sql`.
 - **Local preview:** `cp .dev.vars.example .dev.vars`, add your BrickLink keys, then `npm run cf:preview`. It uses a local D1 and the real Workers runtime, with no login (the script passes `AUTH_MODE=none`).

@@ -31,7 +31,7 @@ export function ResetForm({ token, invalid, canEmail }: { token: string | null; 
       </form>
     );
   }
-  if (!canEmail) return <div className="space-y-3">{note && <Banner kind={note.kind}>{note.text}</Banner>}<p className="text-sm text-fg-3">Ask an admin for a reset link (Settings → People).</p><p>{back}</p></div>;
+  if (!canEmail) return <div className="space-y-3">{note && <Banner kind={note.kind}>{note.text}</Banner>}<p className="text-sm text-fg-3">Ask an admin for a reset link (Settings → People and sharing).</p><p>{back}</p></div>;
   const ask = (form: FormData) => start(async () => {
     const r = await authClient.requestPasswordReset({ email: String(form.get('email') ?? ''), redirectTo: '/reset-password' });
     setNote(r.error ? { kind: 'error', text: r.error.message ?? 'That didn’t work.' } : { kind: 'ok', text: 'If that email has an account, a reset link is on its way.' });

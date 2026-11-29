@@ -243,7 +243,7 @@ export default function Board({ sets, history, sync, locations, currency, readAt
         <EmptyState title="Start your collection" action={<Button variant="primary" icon={Plus} onClick={() => setEditing('new')}>Add your first set</Button>}>
           <ol className="mt-1 space-y-1 text-left">
             <li className={priced ? 'text-ok' : ''}>1. {priced ? 'BrickLink keys are set.' : 'Add BrickLink API keys to the server env (see docs/install.md) so prices fill in.'}</li>
-            <li>2. Add a set, or import a CSV in <Link href="/settings" className="text-link underline">Settings</Link>.</li>
+            <li>2. Add a set, or import a CSV in <Link href="/settings/data" className="text-link underline">Settings → Import and export</Link>.</li>
             <li>3. Run <b>Sync BrickLink</b> to price everything. It also runs daily.</li>
           </ol>
         </EmptyState>

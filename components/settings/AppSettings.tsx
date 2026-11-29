@@ -101,7 +101,12 @@ function Group({ heading: title, fields, reload, ready, extra }: { heading: stri
   );
 }
 
-export function AppSettingsSection() {
+/**
+ * Options from lib/config.ts for the given groups, shown next to the feature they belong to (each Settings page passes its
+ * groups). `heading` adds a heading and the short note on where values come from; without it the forms sit in the
+ * surrounding section.
+ */
+export function AppSettingsSection({ groups, heading: title, id }: { groups: AppSettingField['group'][]; heading?: string; id?: string }) {
   const [info, setInfo] = useState<AppSettingsInfo | null | undefined>(undefined); // null: not an admin
   const [testing, startTest] = useTransition();
   const [version, setVersion] = useState(0);
@@ -114,24 +119,26 @@ export function AppSettingsSection() {
       if (r.ok) toast.success('Test email sent to your address.'); else toast.error(r.error);
     })}>Send a test email</Button>
   );
+  const needsKey = groups.some((g) => g === 'keys' || g === 'channels' || g === 'email');
   return (
-    <section className={section} aria-labelledby="app-settings-title">
-      <h2 id="app-settings-title" className={h2}>App settings</h2>
-      <p className="text-sm text-fg-3">
-        These used to be server variables only. A value saved here wins; leave a field empty to use the server’s variable or the default, shown
-        in the field. Keys are saved encrypted and never shown again. The database, sign-in setup and folders stay server variables
-        (docs/install.md, “Settings or variables”).
-      </p>
-      {info && !info.secretReady && (
+    <section className={title ? section : 'space-y-3'} aria-labelledby={title ? id ?? `cfg-${groups.join('-')}` : undefined} aria-label={title ? undefined : 'Options'}>
+      {title && <h2 id={id ?? `cfg-${groups.join('-')}`} className={h2}>{title}</h2>}
+      {title && (
+        <p className="text-sm text-fg-3">
+          A value saved here wins over the server variable; leave a field empty to use the variable or the default, shown in the field.
+          {needsKey ? ' Keys are saved encrypted and never shown again.' : ''}
+        </p>
+      )}
+      {info && needsKey && !info.secretReady && (
         <Banner kind="error">
           To save keys, tokens and passwords here, set <code className="rounded-chip bg-muted px-1">SETTINGS_SECRET</code> on the server to 32 or more random
           characters (for example the output of <code className="rounded-chip bg-muted px-1">openssl rand -base64 32</code>) and restart. Keep it safe: without it,
           saved keys can’t be read. Until then, keys come from server variables.
         </Banner>
       )}
-      {!info ? <p className="text-sm text-fg-3">Reading…</p> : GROUPS.map(([g, title]) => {
+      {!info ? <p className="text-sm text-fg-3">Reading…</p> : GROUPS.filter(([g]) => groups.includes(g)).map(([g, heading]) => {
         const list = info.fields.filter((f) => f.group === g);
-        return list.length ? <Group key={`${g}-${version}`} heading={title} fields={list} reload={reload} ready={info.secretReady} extra={g === 'email' ? testEmail : undefined} /> : null;
+        return list.length ? <Group key={`${g}-${version}`} heading={groups.length > 1 || !title ? heading : 'Options'} fields={list} reload={reload} ready={info.secretReady} extra={g === 'email' ? testEmail : undefined} /> : null;
       })}
     </section>
   );

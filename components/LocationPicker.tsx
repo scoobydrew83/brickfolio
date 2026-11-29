@@ -17,7 +17,7 @@ type Props = {
 };
 
 /**
- * Pick a location, or type a new one: "Add" creates it the same way Settings → Locations does (admins only; anyone
+ * Pick a location, or type a new one: "Add" creates it the same way Settings → General → Locations does (admins only; anyone
  * else gets that refusal), then picks it. The form still posts a location name that exists, as the <select> did.
  */
 export function LocationPicker({ locations, name, defaultValue, value, onChange, none = '(none)', label = 'Location', className }: Props) {
