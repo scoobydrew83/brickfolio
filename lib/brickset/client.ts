@@ -28,7 +28,7 @@ export type RetailSource = {
 };
 
 /** One building instructions PDF: a lego.com (or brickset.com) https link and Brickset's description of it. */
-export type Instruction = { url: string; description: string };
+export type Instruction = { url: string; description: string; /** "Book 1 of 2", when Brickset numbers the booklets. */ book?: string };
 
 const REGIONS = { US: 'USD', UK: 'GBP', CA: 'CAD', DE: 'EUR' } as const;
 type Region = { retailPrice?: number | null; dateFirstAvailable?: string | null; dateLastAvailable?: string | null };

@@ -398,6 +398,19 @@ export const builds = sqliteTable('builds', {
   kind: text('kind', { enum: ['alternate', 'moc', 'custom'] }).notNull().default('alternate'),
 });
 
+/**
+ * Which of your sets each alternate build can be made from: one row per build and set. A build several sets share
+ * shows on each of them (builds.source_set_no keeps only the first set it was found for).
+ */
+export const buildSources = sqliteTable(
+  'build_sources',
+  {
+    mocNo: text('moc_no').notNull(),
+    setNo: text('set_no').notNull(),
+  },
+  (t) => [uniqueIndex('build_sources_key').on(t.mocNo, t.setNo), index('build_sources_set').on(t.setNo)],
+);
+
 /** A build's parts, in BrickLink numbers when Rebrickable maps them (`mapped`). */
 export const buildParts = sqliteTable(
   'build_parts',

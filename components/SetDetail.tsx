@@ -1,7 +1,7 @@
 'use client';
 import Image from 'next/image';
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
+import { usePathname, useRouter, useSearchParams } from 'next/navigation';
 import { useMemo, useState, useTransition } from 'react';
 import { Copy, Download, ExternalLink, ListX, Pencil, Plus, RefreshCw } from 'lucide-react';
 import { addCopy, editCopy, editSet, editSetAlerts, refreshPartsFor, relookupSet, removeCopy, removeSet, priceSetParts, saveMissingParts, type Result } from '@/app/actions';
@@ -21,13 +21,19 @@ import { retailGain, retirement } from '@/lib/retail';
 import { SetForm } from './board/SetForm';
 import { blLink, moneyIn } from './board/ui';
 import { Banner, Button, Callout, CONDITION_TONE, Chip, EmptyState, FilterChip, buttonClass, cx, field, toast } from './ui';
+import { Tabs, TabsContent, TabsList, TabsTrigger } from './ui/tabs';
+import { TAB_LABEL, type Tab } from '@/lib/set-tabs';
 
-type Props = { set: SetRow; parts: PartRow[]; prices: { date: string; avgSold: number | null }[]; currency: string; locations: string[]; priced: boolean; model: { fileName: string; author: string | null } | null; library: boolean; builds: BuildMatch[]; view?: '3d'; missing: MissingSummary; missingCopyId: number | null; guide: 'N' | 'U' | null; partout: (Partout & { unpriced: number }) | null; partsPriced: boolean; sources: ValueSources; conditions: Conditions; collections?: { id: number; name: string }[]; collection?: number; writable?: 'all' | number[]; instructions?: Instruction[] };
+type Props = { set: SetRow; parts: PartRow[]; prices: { date: string; avgSold: number | null }[]; currency: string; locations: string[]; priced: boolean; model: { fileName: string; author: string | null } | null; library: boolean; builds: BuildMatch[]; view?: '3d'; missing: MissingSummary; missingCopyId: number | null; guide: 'N' | 'U' | null; partout: (Partout & { unpriced: number }) | null; partsPriced: boolean; sources: ValueSources; conditions: Conditions; collections?: { id: number; name: string }[]; collection?: number; writable?: 'all' | number[]; instructions?: Instruction[];
+  /** Rebrickable's record for the set, from its downloaded catalog. */
+  rb?: { numParts: number | null; year: number | null; imageUrl: string | null } | null;
+  /** The open tab (?tab=). */
+  tab?: Tab };
 type Side = { amount: number | null; observedOn: string; sampleSize: number | null } | null;
 type Conditions = { n: Side; u: Side; gap: ConditionGap | null };
 
-/** One set: its photo, value and price history, parts list and copies. */
-export default function SetDetail({ set: s, parts, prices, currency, locations, priced, model, library, builds, view, missing, missingCopyId, guide, partout, partsPriced, sources, conditions, collections = [], collection, writable = 'all', instructions = [] }: Props) {
+/** One set: its photo, value and actions on top, then tabs: overview (copies, alerts, notes), parts, minifigures, builds, instructions. */
+export default function SetDetail({ set: s, parts, prices, currency, locations, priced, model, library, builds, view, missing, missingCopyId, guide, partout, partsPriced, sources, conditions, collections = [], collection, writable = 'all', instructions = [], rb = null, tab }: Props) {
   // #50: what the viewer may change. Set-wide edits need every copy's collection; set facts (parts, model, price
   // lookups) at least one; a copy its own; a new copy a collection they can add to.
   const canCopy = (c: { collectionId: number | null }) => writable === 'all' || writable.includes(c.collectionId ?? 1);
@@ -79,6 +85,21 @@ export default function SetDetail({ set: s, parts, prices, currency, locations, 
     }
   });
   const alternates = parts.filter((p) => p.alternate);
+  const figs = regular.filter((p) => p.type === 'MINIFIG');
+  // Tabs with nothing in them are left out; Overview and Parts are always there.
+  const shown: Tab[] = ['overview', 'parts', ...(figs.length ? ['minifigs' as const] : []), ...(builds.length ? ['builds' as const] : []), ...(instructions.length ? ['instructions' as const] : [])];
+  const pathname = usePathname();
+  const search = useSearchParams();
+  // The URL is the source of truth (?tab=), so links open a tab and Back returns to the previous one.
+  const asked = search.get('tab') ?? tab;
+  const open: Tab = asked && (shown as string[]).includes(asked) ? (asked as Tab) : 'overview';
+  const openTab = (t: Tab) => {
+    const q = new URLSearchParams(search.toString());
+    if (t === 'overview') q.delete('tab'); else q.set('tab', t);
+    router.push(`${pathname}${q.size ? `?${q}` : ''}`, { scroll: false });
+  };
+  const count: Partial<Record<Tab, number>> = { parts: regular.length, minifigs: figs.reduce((t, f) => t + f.qty, 0), builds: builds.length, instructions: instructions.length };
+  const rbPieces = rb?.numParts && rb.numParts !== s.pieces ? rb.numParts : null;
   const remove = () => act(() => removeSet(s.setNo), s.qty > 1 ? `Removed one copy. ${s.qty - 1} left.` : `Removed ${s.name}.`, () => { if (s.qty <= 1) router.push('/'); });
 
   return (
@@ -104,8 +125,8 @@ export default function SetDetail({ set: s, parts, prices, currency, locations, 
           library={library}
           photo={
             <div className="relative h-72 overflow-hidden rounded-card bg-tile sm:h-[26rem]">
-              {s.imageUrl ? (
-                <Image src={s.imageUrl} alt={s.name} fill priority sizes="(min-width: 1024px) 600px, 100vw" className="object-contain p-6 mix-blend-multiply" />
+              {s.imageUrl || rb?.imageUrl ? (
+                <Image src={(s.imageUrl || rb?.imageUrl)!} alt={s.name} fill priority sizes="(min-width: 1024px) 600px, 100vw" className="object-contain p-6 mix-blend-multiply" />
               ) : (
                 <span className="absolute inset-0 flex items-center justify-center text-sm text-tile-ink/75">No photo yet</span>
               )}
@@ -124,7 +145,7 @@ export default function SetDetail({ set: s, parts, prices, currency, locations, 
             </div>
             <h1 className="mt-1 text-4xl font-extrabold leading-tight tracking-tight [font-stretch:110%]">{s.name}</h1>
             <p className="mt-1 text-sm text-fg-3">
-              {[theme, s.year, s.pieces ? `${num(s.pieces).toLocaleString()} pieces` : null, s.minifigs ? `${s.minifigs} minifig${s.minifigs === 1 ? '' : 's'}` : null, s.location ? `on ${s.location}` : locationLabel(s).replace('No location', 'no location')].filter(Boolean).join(' · ')}
+              {[theme, s.year ?? rb?.year, s.pieces ? `${num(s.pieces).toLocaleString()} pieces${rbPieces ? ` (Rebrickable: ${rbPieces.toLocaleString()})` : ''}` : rbPieces ? `${rbPieces.toLocaleString()} pieces (Rebrickable)` : null, s.minifigs ? `${s.minifigs} minifig${s.minifigs === 1 ? '' : 's'}` : null, s.location ? `on ${s.location}` : locationLabel(s).replace('No location', 'no location')].filter(Boolean).join(' · ')}
             </p>
             {s.blName && s.blName !== s.name && <p className="mt-1 text-xs italic text-fg-3">BrickLink calls it {s.blName}</p>}
           </div>
@@ -194,62 +215,44 @@ export default function SetDetail({ set: s, parts, prices, currency, locations, 
           <div className="flex flex-wrap items-center gap-2">
             {canAll && <Button variant="primary" icon={Pencil} onClick={() => setEditing(true)}>Edit</Button>}
             <a href={blLink(s.setNo)} target="_blank" rel="noreferrer" className={buttonClass('secondary')}><ExternalLink aria-hidden className="size-4" />BrickLink</a>
+            <a href={`https://rebrickable.com/sets/${encodeURIComponent(s.setNo)}/`} target="_blank" rel="noreferrer" className={buttonClass('secondary')}><ExternalLink aria-hidden className="size-4" />Rebrickable</a>
             {canAll && <span className="ml-auto"><RemoveButton s={s} onRemove={remove} busy={pending} compact={false} /></span>}
           </div>
 
+        </section>
+      </div>
+
+
+      <Tabs value={open} onValueChange={(v) => openTab(v as Tab)} className="gap-4">
+        <div className="-mx-4 overflow-x-auto px-4 sm:mx-0 sm:px-0">
+          <TabsList aria-label="Set details" className="h-9">
+            {shown.map((t) => (
+              <TabsTrigger key={t} value={t} className="px-3">
+                {TAB_LABEL[t]}{count[t] ? <span className="tabular-nums text-xs opacity-75">{count[t]!.toLocaleString()}</span> : null}
+              </TabsTrigger>
+            ))}
+          </TabsList>
+        </div>
+
+        <TabsContent value="overview" className="space-y-6">
           <CopiesSection
             s={s} money={money} pending={pending} label={copyLabel} collectionName={collections.length > 1 ? (id) => collections.find((c) => c.id === id)?.name ?? null : undefined}
             onAdd={addTo.length || writable === 'all' ? () => setCopyForm('new') : undefined} onEdit={(c) => setCopyForm(c)} canCopy={canCopy}
             onRemove={(c) => act(() => removeCopy(c.id), s.copies.length > 1 ? `Removed ${copyLabel(c).toLowerCase()}.` : `Removed ${s.name}.`, () => { if (s.copies.length <= 1) router.push('/'); })}
           />
-
-          {builds.length > 0 && (
-            <section aria-labelledby="alt-title">
-              <div className="flex items-baseline justify-between gap-3">
-                <h2 id="alt-title" className="text-sm font-semibold">Alternate builds</h2>
-                <Link href="/build" className="text-sm text-link hover:underline">What can I build?</Link>
-              </div>
-              <Callout className="mt-2 divide-y divide-line">
-                {builds.map((b) => (
-                  <a key={b.mocNo} href={b.url ?? '/build'} target={b.url ? '_blank' : undefined} rel="noreferrer" className="flex items-baseline gap-3 px-3 py-2 hover:bg-subtle">
-                    <span className="w-14 shrink-0 text-lg font-extrabold tabular-nums [font-stretch:112%]">{b.pct}%</span>
-                    <span className="min-w-0 flex-1 truncate text-sm">{b.name}</span>
-                    <span className="shrink-0 text-xs text-fg-3">{b.missingPieces ? `${b.missingPieces} missing` : 'all parts'}</span>
-                  </a>
-                ))}
-              </Callout>
-            </section>
-          )}
-
           {canAny && s.qty > 0 && <SetAlerts s={s} money={money} currency={currency} />}
-
-          {instructions.length > 0 && (
-            <section aria-labelledby="instructions-title">
-              <h2 id="instructions-title" className="text-sm font-semibold">Building instructions</h2>
-              <Callout className="mt-2 divide-y divide-line">
-                {instructions.map((i) => (
-                  <a key={i.url} href={i.url} target="_blank" rel="noreferrer" className="flex items-center gap-3 px-3 py-2 text-sm hover:bg-subtle">
-                    <Download aria-hidden className="size-4 shrink-0 text-fg-3" />
-                    <span className="min-w-0 flex-1 truncate">{i.description}</span>
-                    <span className="shrink-0 text-xs text-fg-3">PDF, LEGO</span>
-                  </a>
-                ))}
-              </Callout>
-            </section>
-          )}
-
           {s.notes && (
             <section aria-label="Notes">
               <h2 className="text-sm font-semibold">Notes</h2>
               <p className="mt-1 whitespace-pre-line text-sm text-fg-2">{s.notes}</p>
             </section>
           )}
-        </section>
-      </div>
+        </TabsContent>
 
+        <TabsContent value="parts">
       <section aria-labelledby="parts-title" className="space-y-3">
         <div className="flex flex-wrap items-baseline justify-between gap-3">
-          <h2 id="parts-title" className="text-xl font-extrabold [font-stretch:110%]">Parts</h2>
+          <h2 id="parts-title" className="sr-only">Parts</h2>
           <p className="text-sm text-fg-3 tabular-nums">
             {parts.length ? `${num(s.pieces).toLocaleString()} pieces in ${regular.length} lots` : ''}
             {priced && !marking && canAny && (
@@ -268,7 +271,7 @@ export default function SetDetail({ set: s, parts, prices, currency, locations, 
           <nav aria-label="Missing parts of copy" className="flex flex-wrap items-center gap-2 text-sm">
             <span className="text-fg-3">Missing parts of</span>
             {s.copies.map((c) => (
-              <Link key={c.id} href={`?copy=${c.id}`} scroll={false} aria-current={c.id === missingCopyId ? 'true' : undefined}
+              <Link key={c.id} href={`?tab=parts&copy=${c.id}`} scroll={false} aria-current={c.id === missingCopyId ? 'true' : undefined}
                 className={cx('rounded-chip px-2 py-0.5 ring-1', c.id === missingCopyId ? 'bg-primary-soft text-link ring-primary-ring' : 'ring-line hover:bg-subtle')}>
                 {copyLabel(c)} · {STATUS_LABEL[c.status]}{c.missingMarked ? ` · ${c.missingMarked} missing` : ''}
               </Link>
@@ -311,6 +314,31 @@ export default function SetDetail({ set: s, parts, prices, currency, locations, 
           </Callout>
         )}
       </section>
+        </TabsContent>
+
+        {figs.length > 0 && (
+          <TabsContent value="minifigs">
+            <h2 className="sr-only">Minifigures</h2>
+            <Callout className="overflow-hidden">
+              <PartList parts={figs} />
+            </Callout>
+            <p className="mt-2 text-xs text-fg-3">From the set’s parts list. Each links to BrickLink, with its Rebrickable number.</p>
+          </TabsContent>
+        )}
+
+        {builds.length > 0 && (
+          <TabsContent value="builds">
+            <BuildsTab builds={builds} />
+          </TabsContent>
+        )}
+
+        {instructions.length > 0 && (
+          <TabsContent value="instructions">
+            <InstructionsTab instructions={instructions} />
+          </TabsContent>
+        )}
+      </Tabs>
+
 
       {copyForm && (
         <CopyForm
@@ -540,6 +568,60 @@ function SetAlerts({ s, money, currency }: { s: SetRow; money: (v: unknown) => s
           </div>
         </form>
       )}
+    </section>
+  );
+}
+
+/** Every alternate build and MOC this set can make, with how much of each your collection covers. */
+function BuildsTab({ builds }: { builds: BuildMatch[] }) {
+  return (
+    <section aria-labelledby="builds-title" className="space-y-3">
+      <div className="flex flex-wrap items-baseline justify-between gap-3">
+        <h2 id="builds-title" className="text-sm text-fg-3">Other models you can build from this set’s parts, from Rebrickable. Coverage counts every part you own.</h2>
+        <Link href="/build" className="text-sm text-link hover:underline">What can I build?</Link>
+      </div>
+      <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        {builds.map((b) => (
+          <li key={b.mocNo}>
+            <a href={b.url ?? `https://rebrickable.com/mocs/${encodeURIComponent(b.mocNo)}/`} target="_blank" rel="noreferrer" className="flex h-full gap-3 rounded-card bg-surface p-3 ring-1 ring-line hover:bg-subtle">
+              <span className="relative size-20 shrink-0 overflow-hidden rounded-control bg-tile">
+                {b.imageUrl ? <Image src={b.imageUrl} alt="" fill sizes="80px" className="object-contain mix-blend-multiply" /> : null}
+              </span>
+              <span className="min-w-0 flex-1">
+                <span className="line-clamp-2 text-sm font-semibold">{b.name}</span>
+                <span className="mt-0.5 block text-xs text-fg-3">
+                  {[b.mocNo, b.designer && `by ${b.designer}`, b.numParts && `${b.numParts.toLocaleString()} pieces`].filter(Boolean).join(' · ')}
+                </span>
+                <span className="mt-1 block text-xs">
+                  {b.partsKnown && b.need > 0 ? (
+                    <><b className="tabular-nums">{b.pct}%</b> of the parts {b.missingPieces ? <span className="text-fg-3">· {b.missingPieces.toLocaleString()} missing</span> : <span className="text-ok">· you have them all</span>}</>
+                  ) : (
+                    <span className="text-fg-3">{b.partsUnavailable ? 'Rebrickable doesn’t share its parts list' : b.partsKnown ? 'Rebrickable lists no parts for it' : 'Parts list not fetched yet (next syncs)'}</span>
+                  )}
+                </span>
+              </span>
+            </a>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+/** LEGO's building instruction PDFs for the set, from Brickset. */
+function InstructionsTab({ instructions }: { instructions: Instruction[] }) {
+  return (
+    <section aria-labelledby="instructions-title">
+      <h2 id="instructions-title" className="sr-only">Building instructions</h2>
+      <Callout className="divide-y divide-line">
+        {instructions.map((i) => (
+          <a key={i.url} href={i.url} target="_blank" rel="noreferrer" className="flex items-center gap-3 px-3 py-2 text-sm hover:bg-subtle">
+            <Download aria-hidden className="size-4 shrink-0 text-fg-3" />
+            <span className="min-w-0 flex-1 truncate">{i.book ? <><b className="font-semibold">{i.book}</b> <span className="text-fg-3">· {i.description}</span></> : i.description}</span>
+            <span className="shrink-0 text-xs text-fg-3">PDF, LEGO</span>
+          </a>
+        ))}
+      </Callout>
     </section>
   );
 }

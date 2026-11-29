@@ -9,7 +9,7 @@ const h2 = 'text-lg font-extrabold [font-stretch:110%]';
 const section = 'space-y-3 border-t border-line pt-6';
 const GROUPS: [AppSettingField['group'], string][] = [
   ['keys', 'Service keys'], ['channels', 'Alert channels'], ['email', 'Email'],
-  ['alerts', 'Alerts'], ['budgets', 'Sync and API budgets'], ['rebrickable', 'Rebrickable'], ['barcodes', 'Barcode scanning'],
+  ['alerts', 'Alerts'], ['budgets', 'Sync and API budgets'], ['rebrickable', 'Rebrickable'], ['brickset', 'Brickset'], ['barcodes', 'Barcode scanning'],
   ['downloads', 'Photos and downloads'], ['access', 'MCP and sign-up'], ['links', 'Links'], ['backups', 'Backups and updates'],
 ];
 

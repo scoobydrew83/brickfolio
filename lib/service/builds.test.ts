@@ -162,3 +162,37 @@ describe('builds whose parts list Rebrickable won’t share', () => {
     expect(await syncBuilds(db, broken, { maxCalls: 4 })) // 2 calls find the builds, 2 ask for parts.toEqual(['Rebrickable parts for MOC-100: boom', 'Rebrickable parts for MOC-101: boom']);
   });
 });
+
+describe('builds shared by several sets, and new builds found later', () => {
+  const shared: BuildSource = {
+    async alternates(setNo) {
+      calls.push(`alt:${setNo}`);
+      return [{ mocNo: 'MOC-9', name: 'Shared Tower', numParts: 12, imageUrl: null, url: null, designer: null }, ...(setNo === '6080-1' ? [{ mocNo: 'MOC-8', name: 'Gatehouse', numParts: 8, imageUrl: null, url: null, designer: null }] : [])];
+    },
+    async buildParts() { return [line('3001', 5, 2)]; },
+  };
+
+  it('shows a build on every set it can be made from', async () => {
+    await syncBuilds(db, shared, { maxCalls: 100 });
+    expect((await buildMatches(db, { sourceSetNo: '31120-1' })).map((b) => b.mocNo)).toEqual(['MOC-9']);
+    expect((await buildMatches(db, { sourceSetNo: '6080-1' })).map((b) => b.mocNo).sort()).toEqual(['MOC-8', 'MOC-9']);
+    expect((await db.select().from(builds).where(eq(builds.mocNo, 'MOC-9')).get())?.sourceSetNo).toBe('31120-1'); // the first set found
+  });
+
+  it('looks a set up again after the re-check days, so builds published later appear', async () => {
+    await syncBuilds(db, shared, { maxCalls: 100 });
+    calls = [];
+    await syncBuilds(db, shared, { maxCalls: 100 });
+    expect(calls.filter((c) => c.startsWith('alt:'))).toEqual([]); // checked recently
+    const { sets: setsTable } = await import('../db/schema');
+    await db.update(setsTable).set({ rbAlternatesAt: new Date(Date.now() - 91 * 86_400_000).toISOString() }).where(eq(setsTable.setNo, '6080-1'));
+    await syncBuilds(db, shared, { maxCalls: 100 });
+    expect(calls.filter((c) => c.startsWith('alt:'))).toEqual(['alt:6080-1']);
+  });
+
+  it('checks no sets when alternates per sync is 0', async () => {
+    const { alternatesPerSync } = await import('./builds');
+    expect(alternatesPerSync({ REBRICKABLE_ALTERNATES_PER_SYNC: '0' })).toBe(0);
+    expect(alternatesPerSync({})).toBe(40);
+  });
+});

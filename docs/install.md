@@ -94,7 +94,7 @@ Rebrickable doesn't share every build's parts list through its API: designers ca
 - each set's retail price and how much it has gained (or lost) since, and the whole collection's gain over retail;
 - a **Retiring** chip on sets and wishlist items expected to retire within about six months, and **Retired** once they have;
 - an **Availability** filter on the Sets page (Available, Retiring soon, Retired).
-- **Building instructions** on each set's page: links to LEGO's instruction PDFs (Brickset's `getInstructions2`; kept for a week per server).
+- **Building instructions** on each set's Instructions tab: links to LEGO's instruction PDFs (Brickset's `getInstructions2`; kept for a week per server). LEGO prints the same booklets for North America (V29) and Europe and the rest of the world (V39); **App settings → Brickset → Instructions region** shows one region's (`INSTRUCTIONS_REGION`).
 
 1. Sign in to Brickset, open your account's **API** page, and request a key (free for personal use).
 2. Set it as `BRICKSET_API_KEY` and restart (in Coolify, add it under Environment Variables and redeploy).
@@ -252,8 +252,9 @@ Most options, and the service keys, can be set in the app, under **Settings → 
 
 **In Settings → App settings** (the variable still works, as the fallback):
 - Alerts: `ALERT_EMAIL_TO`, `ALERT_WEBHOOK_FORMAT`, `PRICE_SWING_PCT`, `RETIRE_ALERT_DAYS`, `DESIGNER_ALERT_DAYS`, `OFFER_MAX_AGE_DAYS`, `SYNC_ALERT`. The defaults for sets you own (`OWNED_SWING_PCT`, `COLLECTION_SWING_PCT`) are under **Alerts and sync → Sets you own**.
-- Sync budgets: `OTHER_GUIDE_DAILY_CALLS`, `PARTOUT_DAILY_CALLS`, `REBRICKABLE_ID_PAGES_PER_SYNC`.
-- Rebrickable: `REBRICKABLE_PARTS`, `REBRICKABLE_PARTS_MAX_UNMAPPED`, `REBRICKABLE_CATALOG`.
+- Sync budgets: `OTHER_GUIDE_DAILY_CALLS`, `PARTOUT_DAILY_CALLS`.
+- Brickset: `INSTRUCTIONS_REGION`.
+- Rebrickable: `REBRICKABLE_PARTS`, `REBRICKABLE_PARTS_MAX_UNMAPPED`, `REBRICKABLE_CATALOG`, `REBRICKABLE_ID_PAGES_PER_SYNC`, `REBRICKABLE_ALTERNATES_PER_SYNC`, `REBRICKABLE_ALTERNATES_RECHECK_DAYS`.
 - Barcodes: `BARCODE_SCANNING`, `BARCODE_PROVIDERS`, `BARCODE_PROVIDER_TIMEOUT_MS`, `COMMUNITY_LIST`.
 - Photos and downloads: `IMAGE_CACHE`, `IMAGE_CACHE_WARM`, `LDRAW_OMR_SYNC`.
 - `MCP_WRITE`, `BETTER_AUTH_OPEN_SIGNUP`, `APP_URL`, `SHARE_BASE_URL`, `BACKUP_KEEP`, `UPDATE_CHECK`.

@@ -13,10 +13,10 @@ import type { DB } from './db/types';
 import { SecretBoxError, open, seal, settingsSecret } from './secret-box';
 
 export type Env = Record<string, string | undefined>;
-export type Group = 'keys' | 'channels' | 'email' | 'alerts' | 'budgets' | 'rebrickable' | 'barcodes' | 'downloads' | 'access' | 'links' | 'backups';
+export type Group = 'keys' | 'channels' | 'email' | 'alerts' | 'budgets' | 'rebrickable' | 'brickset' | 'barcodes' | 'downloads' | 'access' | 'links' | 'backups';
 export const GROUPS: [Group, string][] = [
   ['keys', 'Service keys'], ['channels', 'Alert channels'], ['email', 'Email'],
-  ['alerts', 'Alerts'], ['budgets', 'Sync and API budgets'], ['rebrickable', 'Rebrickable'], ['barcodes', 'Barcode scanning'],
+  ['alerts', 'Alerts'], ['budgets', 'Sync and API budgets'], ['rebrickable', 'Rebrickable'], ['brickset', 'Brickset'], ['barcodes', 'Barcode scanning'],
   ['downloads', 'Photos and downloads'], ['access', 'MCP and sign-up'], ['links', 'Links'], ['backups', 'Backups'],
 ];
 
@@ -75,11 +75,15 @@ export const REGISTRY: Entry[] = [
   // Budgets
   { env: 'OTHER_GUIDE_DAILY_CALLS', group: 'budgets', kind: 'number', default: null, min: 0, max: 4500, label: 'New/used price calls per sync', help: 'BrickLink calls for the other condition’s price guide. Blank: your number of sets ÷ 7, plus 10, up to 1,000. 0 turns it off.' },
   { env: 'PARTOUT_DAILY_CALLS', group: 'budgets', kind: 'number', default: 1500, min: 0, max: 4500, label: 'Part price calls per sync', help: 'BrickLink calls for part-out values, from what’s left of the daily 5,000. 0 turns part-out pricing off.' },
-  { env: 'REBRICKABLE_ID_PAGES_PER_SYNC', group: 'budgets', kind: 'number', default: 20, min: 0, max: 200, label: 'Rebrickable part-number pages per sync', help: 'Pages of 1,000 parts read to map Rebrickable numbers to BrickLink’s. 0 turns it off.' },
+  { env: 'REBRICKABLE_ID_PAGES_PER_SYNC', group: 'rebrickable', kind: 'number', default: 20, min: 0, max: 200, label: 'Rebrickable part-number pages per sync', help: 'Pages of 1,000 parts read to map Rebrickable numbers to BrickLink’s. 0 turns it off.' },
   // Rebrickable
   { env: 'REBRICKABLE_PARTS', group: 'rebrickable', kind: 'switch', on: 'on', off: 'off', default: true, label: 'Parts lists from Rebrickable', help: 'Saves BrickLink calls. Off keeps parts lists on BrickLink.' },
   { env: 'REBRICKABLE_PARTS_MAX_UNMAPPED', group: 'rebrickable', kind: 'number', default: 2, min: 0, max: 100, step: 0.5, unit: '%', label: 'Most unmatched part lots', help: 'Above this share of lots without a BrickLink match, the set’s list comes from BrickLink instead.' },
+  { env: 'REBRICKABLE_ALTERNATES_PER_SYNC', group: 'rebrickable', kind: 'number', default: 40, min: 0, max: 1000, label: 'Sets checked for alternate builds per sync', help: 'Each is one Rebrickable call. 0 stops looking for alternate builds.' },
+  { env: 'REBRICKABLE_ALTERNATES_RECHECK_DAYS', group: 'rebrickable', kind: 'number', default: 90, min: 1, max: 3650, unit: 'days', label: 'Check a set’s alternate builds again after', help: 'So builds published since the last check appear.' },
   { env: 'REBRICKABLE_CATALOG', group: 'rebrickable', kind: 'choice', default: '', options: [['', 'Automatic'], ['full', 'Full catalog'], ['owned', 'Sets you have only'], ['off', 'Off']], label: 'Catalog downloads', help: 'Rebrickable’s free daily files. Automatic is Full on Docker and “sets you have” on Cloudflare and Vercel (Full isn’t possible there).' },
+  // Brickset
+  { env: 'INSTRUCTIONS_REGION', group: 'brickset', kind: 'choice', default: 'all', options: [['all', 'All regions'], ['v29', 'North America (V29)'], ['v39', 'Europe and rest of world (V39)']], label: 'Instructions region', help: 'LEGO prints the same booklets for two regions. Show only one region’s on a set’s Instructions tab; all show when none are marked for it.' },
   // Barcodes
   { env: 'BARCODE_SCANNING', group: 'barcodes', kind: 'switch', on: 'on', off: 'off', default: true, label: 'Barcode scanning', help: 'The Scan page.' },
   { env: 'BARCODE_PROVIDERS', group: 'barcodes', kind: 'list', default: ['comparethebricks', 'brickeconomy'], options: [['comparethebricks', 'CompareTheBricks'], ['brickeconomy', 'BrickEconomy']], label: 'Barcode services, in order', help: 'Asked in this order for barcodes Brickfolio doesn’t know yet; each needs its key.' },

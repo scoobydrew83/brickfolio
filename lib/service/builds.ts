@@ -1,10 +1,11 @@
 // "What can I build?": alternate builds (MOCs) of sets you own, from Rebrickable, matched against every part in
 // your collection's parts lists. Fetched a little at a time in the daily sync to stay under Rebrickable's limit.
 import type { ReadScope } from './collections';
-import { and, asc, eq, isNotNull, isNull, lt, ne, or, sql } from 'drizzle-orm';
+import { and, asc, eq, inArray, isNotNull, isNull, lt, ne, or, sql } from 'drizzle-orm';
 import { PartsUnavailable, type BuildSource, type MocSource, type PartLookup, type RbBuildPart } from '../rebrickable/client';
 import type { DB } from '../db/types';
-import { buildParts, builds, sets } from '../db/schema';
+import { buildParts, buildSources, builds, sets } from '../db/schema';
+import { appEnv } from '../config';
 import { availability, partKeyOf, reconcileReservations } from './allocations';
 import { mergeLines, readPartsFile, type FileKind } from './partfile';
 import type { Result } from './sets';
@@ -18,6 +19,12 @@ const nowIso = () => new Date().toISOString();
 
 /** A build whose parts list Rebrickable refused or didn't have is asked about again after this long. */
 export const RECHECK_UNAVAILABLE_DAYS = 90;
+
+/** Sets whose alternate builds the sync looks up per run (REBRICKABLE_ALTERNATES_PER_SYNC, default 40; 0 = off). */
+export function alternatesPerSync(env = appEnv()): number {
+  const n = Number(env.REBRICKABLE_ALTERNATES_PER_SYNC ?? 40);
+  return Number.isFinite(n) && n >= 0 ? Math.floor(n) : 40;
+}
 /** When this many builds in a row are refused and none has ever had a parts list, the key can't read them: stop. */
 export const GIVE_UP_AFTER = 5;
 
@@ -52,18 +59,25 @@ export async function toBrickLink(db: DB, parts: RbBuildPart[]): Promise<Line[]>
  * other builds instead of retrying the same ones. That's expected, not an error, so it isn't reported as one.
  */
 export async function syncBuilds(db: DB, src: BuildSource, opts: { maxCalls?: number } = {}): Promise<string[]> {
-  const max = opts.maxCalls ?? 40;
+  const max = opts.maxCalls ?? alternatesPerSync();
   let calls = 0;
   const errors: string[] = [];
 
-  const unchecked = await db.select({ id: sets.id, setNo: sets.setNo }).from(sets).where(isNull(sets.rbAlternatesAt)).orderBy(asc(sets.setNo)).all();
+  // Sets never checked first, then those checked longest ago, again after REBRICKABLE_ALTERNATES_RECHECK_DAYS.
+  const days = Number(appEnv().REBRICKABLE_ALTERNATES_RECHECK_DAYS || 90);
+  const stale = new Date(Date.now() - (Number.isFinite(days) && days > 0 ? days : 90) * 86_400_000).toISOString();
+  const unchecked = await db.select({ id: sets.id, setNo: sets.setNo }).from(sets)
+    .where(or(isNull(sets.rbAlternatesAt), lt(sets.rbAlternatesAt, stale)))
+    .orderBy(sql`${sets.rbAlternatesAt} is not null`, asc(sets.rbAlternatesAt), asc(sets.setNo)).all();
   for (const s of unchecked) {
     if (calls >= max) break;
     calls++;
     try {
       for (const b of await src.alternates(fullSetNo(s.setNo))) {
-        const row = { name: b.name.slice(0, 200), numParts: b.numParts, imageUrl: b.imageUrl, url: b.url, designer: b.designer, sourceSetNo: fullSetNo(s.setNo) };
-        await db.insert(builds).values({ mocNo: b.mocNo, ...row }).onConflictDoUpdate({ target: builds.mocNo, set: row });
+        const row = { name: b.name.slice(0, 200), numParts: b.numParts, imageUrl: b.imageUrl, url: b.url, designer: b.designer };
+        // source_set_no keeps the first set the build was found for; every set it can be made from goes in build_sources.
+        await db.insert(builds).values({ mocNo: b.mocNo, ...row, sourceSetNo: fullSetNo(s.setNo) }).onConflictDoUpdate({ target: builds.mocNo, set: row });
+        await db.insert(buildSources).values({ mocNo: b.mocNo, setNo: fullSetNo(s.setNo) }).onConflictDoNothing();
       }
       await db.update(sets).set({ rbAlternatesAt: nowIso() }).where(eq(sets.id, s.id));
     } catch (e) {
@@ -137,8 +151,12 @@ function cover(qty: number, k: string, a: Awaited<ReturnType<typeof availability
 /** How much of each build you could make from what you own, best first. Filter by source set or kind. */
 export async function buildMatches(db: DB, filter: { sourceSetNo?: string; kind?: BuildKind; collectionId?: ReadScope } = {}): Promise<BuildMatch[]> {
   const a = await availability(db, filter.collectionId ?? 'all');
+  const from = filter.sourceSetNo ? fullSetNo(filter.sourceSetNo) : null;
   const list = await db.select().from(builds)
-    .where(and(filter.sourceSetNo ? eq(builds.sourceSetNo, fullSetNo(filter.sourceSetNo)) : undefined, filter.kind ? eq(builds.kind, filter.kind) : undefined)).all();
+    .where(and(
+      from ? or(eq(builds.sourceSetNo, from), inArray(builds.mocNo, db.select({ mocNo: buildSources.mocNo }).from(buildSources).where(eq(buildSources.setNo, from)))) : undefined,
+      filter.kind ? eq(builds.kind, filter.kind) : undefined,
+    )).all();
   const parts = await db.select().from(buildParts).all();
   const byBuild = new Map<number, typeof parts>();
   for (const p of parts) byBuild.set(p.buildId, [...(byBuild.get(p.buildId) ?? []), p]);

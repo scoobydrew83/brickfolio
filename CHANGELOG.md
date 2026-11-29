@@ -4,6 +4,24 @@ All notable changes are listed here. The format follows [Keep a Changelog](https
 
 ## [Unreleased]
 
+## [0.25.0] - 2026-11-29
+
+**Before upgrading, back up your database:** this release adds migration **0042** (a new `build_sources` table, `CREATE TABLE` plus an `INSERT` copying existing links; safe on D1). New optional settings, all also in **Settings → App settings**: `REBRICKABLE_ALTERNATES_PER_SYNC`, `REBRICKABLE_ALTERNATES_RECHECK_DAYS` and `INSTRUCTIONS_REGION`.
+
+A set's page in tabs (Overview, Parts, Minifigures, Builds, Instructions), every alternate build a set can make, Rebrickable details on the set, and building instructions for your region.
+
+### Added
+- **Tabs on a set's page:** the photo, value and actions stay on top; below them, **Overview** (copies, alerts, notes), **Parts**, **Minifigures**, **Builds** and **Instructions**, each with a count. Tabs with nothing in them are left out. The open tab is in the address (`?tab=parts`), so links open it and Back works; on phones the tab row scrolls sideways.
+- **Minifigures tab:** the set's minifigures from its parts list, with pictures and links.
+- **Builds tab:** every alternate build and MOC the set can make (not just the best three with a known parts list), with picture, designer, part count, a Rebrickable link and how much of it your collection covers.
+- **Rebrickable on the set:** a Rebrickable button next to BrickLink; Rebrickable's part count when it differs from BrickLink's, and its year and picture when BrickLink has none (from the downloaded catalog, no extra calls).
+- **Instructions by region:** LEGO prints the same booklets for North America (V29) and Europe and the rest of the world (V39), so a set listed every copy. **App settings → Brickset → Instructions region** shows one region's booklets, labelled *Book 1 of 2*; all show when none are marked for that region. `INSTRUCTIONS_REGION` (`all`, `v29`, `v39`; default `all`).
+- **App settings → Rebrickable:** *Sets checked for alternate builds per sync* (`REBRICKABLE_ALTERNATES_PER_SYNC`, default 40, 0 = off; was fixed at 40) and *Check a set's alternate builds again after* (`REBRICKABLE_ALTERNATES_RECHECK_DAYS`, default 90 days). *Part-number pages per sync* moved here from Sync budgets.
+
+### Fixed
+- An alternate build that several of your sets can make now shows on each of them, not only on the last set checked (migration 0042).
+- A set's alternate builds were looked up only once, so builds published later never appeared; they're now checked again after 90 days.
+
 ## [0.24.0] - 2026-11-29
 
 **Before upgrading, back up your database:** this release adds migrations **0040** (eight columns on `sets`, `ADD COLUMN` only) and **0041** (a new `sync_links` table, `CREATE TABLE` only); both are safe on D1. New optional variables: `SETTINGS_SECRET` (needed only to save keys in the app), and `OWNED_SWING_PCT` and `COLLECTION_SWING_PCT` (fallbacks until the alert defaults are saved in Settings). Nothing else changes on upgrade: options you can now set in **Settings → App settings** keep using your server variables until you save something there. Coolify users: redeploy so the updated compose file is picked up.

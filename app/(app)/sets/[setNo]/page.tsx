@@ -4,8 +4,11 @@ import { Suspense } from 'react';
 import { connection } from 'next/server';
 import { notFound } from 'next/navigation';
 import SetDetail from '@/components/SetDetail';
+import { isTab } from '@/lib/set-tabs';
 import { PageSkeleton } from '@/components/ui';
 import { getDb } from '@/lib/db';
+import { rbSets } from '@/lib/db/schema';
+import { eq } from 'drizzle-orm';
 import { librarySource } from '@/lib/ldraw/library';
 import { buildMatches } from '@/lib/service/builds';
 import { getModel } from '@/lib/service/models';
@@ -47,7 +50,12 @@ async function Content({ params, searchParams }: Pick<PageProps<'/sets/[setNo]'>
   const cond = copy ? (copyGuide(copy) === 'N' ? 'New' : 'Used') : null;
   const [parts, prices, currency, locations, all, model, alternates, missing] = await Promise.all([listSetParts(db, s.id), priceHistory(db, s.setNo), getCurrency(db), listLocations(db), listSets(db, { collectionId: readable(access) }), getModel(db, s.id), buildMatches(db, { sourceSetNo: s.setNo, collectionId: readable(access) }), listMissing(db, s.id, copy?.id ?? null)]);
   const [po, unpriced, sources, guides] = await Promise.all([partout(db, s.id, cond, currency, copy?.id ?? null), unpricedLots(db, s.id, cond, currency), valueSourcesFor(db, 'set', s.setNo, currency), brickLinkGuides(db, 'set', s.setNo, currency)]);
-  const [collections, scope, instructions] = await Promise.all([listCollections(db), currentCollection(), setInstructions(s.setNo)]);
+  const [collections, scope, instructions, rb] = await Promise.all([
+    listCollections(db), currentCollection(), setInstructions(s.setNo),
+    // Rebrickable's record for the set, from its downloaded catalog (no API call); null without the catalog.
+    Promise.resolve(db.select({ numParts: rbSets.numParts, year: rbSets.year, imageUrl: rbSets.imgUrl }).from(rbSets).where(eq(rbSets.setNum, s.setNo)).get()).catch(() => undefined),
+  ]);
+  const tab = isTab(sp.tab) ? sp.tab : undefined;
   const main = setGuide(s.copies); // the guide the set's lookups use; the other one is fetched weekly
   const inUse = all.flatMap((x) => x.copies.map((c) => c.location)).filter((l): l is string => !!l);
   return (
@@ -66,7 +74,9 @@ async function Content({ params, searchParams }: Pick<PageProps<'/sets/[setNo]'>
       priced={!!bricklink()}
       model={model ? { fileName: model.fileName, author: modelAuthor(model.content) } : null}
       library={!!librarySource()}
-      builds={alternates.filter((b) => b.partsKnown).slice(0, 3)}
+      builds={alternates}
+      rb={rb ?? null}
+      tab={tab}
       view={sp.view === '3d' ? '3d' : undefined}
       missing={missing}
       missingCopyId={copy?.id ?? null}
