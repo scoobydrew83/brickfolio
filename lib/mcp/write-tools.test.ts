@@ -65,3 +65,9 @@ it('leaves the write tools out for an OAuth token without mcp:write', async () =
   const r = (await handleRpc(db, { jsonrpc: '2.0', id: 2, method: 'tools/call', params: { name: 'add_set', arguments: { setNo: '10497' } } }, admin, { write: false })) as { error?: { message: string } };
   expect(r.error?.message).toMatch(/Unknown tool/);
 });
+
+it('sets a set’s alerts', async () => {
+  await call('add_set', { setNo: '10497' });
+  expect((await call('set_alerts', { setNo: '10497', sellTarget: 150, valueAlertPct: 0 })).result?.structuredContent).toEqual({ setNo: '10497', sellTarget: 150, valueAlertPct: 0, alertsMuted: false });
+  expect((await call('set_alerts', { setNo: '10497', alertsMuted: true }, viewer)).result?.isError).toBe(true);
+});

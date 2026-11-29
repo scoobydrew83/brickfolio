@@ -10,6 +10,7 @@ import { getDb } from './db';
 import { checkToken, sha256Hex } from './service/tokens';
 import { isDemo } from './demo';
 import { resolveAccess, type Access } from './service/permissions';
+import { appEnv } from './config';
 
 /** What the signed-in user may see and do (#50), or null when nobody is signed in (or they're banned, #102). */
 export async function currentAccess(): Promise<Access | null> {
@@ -38,9 +39,22 @@ export async function apiUser(req: Request): Promise<Identity | null> {
   return identify(req.headers);
 }
 
-let client: ReturnType<typeof brickLinkFromEnv> | undefined;
-/** BrickLink client from env (null when keys aren't set). One per process, so its call spacing is shared. */
-const blClient = () => (isDemo() ? null : client === undefined ? (client = brickLinkFromEnv()) : client);
+/**
+ * One client per set of keys: rebuilt only when its keys change (they can be saved in Settings, lib/config.ts), so
+ * BrickLink's call spacing stays shared between requests.
+ */
+function perKeys<T>(names: string[], make: () => T): () => T {
+  let sig: string | undefined, value: T;
+  return () => {
+    const env = appEnv(), now = names.map((n) => env[n] ?? '').join('\0');
+    if (now !== sig) { value = make(); sig = now; }
+    return value;
+  };
+}
+
+const blCached = perKeys(['BRICKLINK_CONSUMER_KEY', 'BRICKLINK_CONSUMER_SECRET', 'BRICKLINK_TOKEN', 'BRICKLINK_TOKEN_VALUE', 'BRICKLINK_TOKEN_SECRET'], brickLinkFromEnv);
+/** BrickLink client (null when keys aren't set). One per set of keys, so its call spacing is shared. */
+const blClient = () => (isDemo() ? null : blCached());
 /** Set lookups, or null when the BrickLink keys aren't set. */
 export const bricklink = () => blClient()?.lookup ?? null;
 /** Minifigure lookups, or null when the BrickLink keys aren't set. */
@@ -54,17 +68,17 @@ export const brickColors = () => blClient()?.colors ?? null;
 /** Your BrickLink store's inventory and orders, or null when the keys aren't set. */
 export const brickStore = () => blClient()?.store ?? null;
 
-let rb: ReturnType<typeof rebrickableFromEnv> | undefined;
-/** Rebrickable catalog client (themes, minifigs), or null when REBRICKABLE_API_KEY isn't set. One per process. */
-export const rebrickable = () => (isDemo() ? null : rb === undefined ? (rb = rebrickableFromEnv()) : rb);
+const rbCached = perKeys(['REBRICKABLE_API_KEY'], rebrickableFromEnv);
+/** Rebrickable catalog client (themes, minifigs), or null when REBRICKABLE_API_KEY isn't set. */
+export const rebrickable = () => (isDemo() ? null : rbCached());
 
-let bs: ReturnType<typeof bricksetFromEnv> | undefined;
-/** Brickset client (retail prices, retirement dates), or null when BRICKSET_API_KEY isn't set. One per process. */
-export const brickset = () => (isDemo() ? null : bs === undefined ? (bs = bricksetFromEnv()) : bs);
+const bsCached = perKeys(['BRICKSET_API_KEY'], bricksetFromEnv);
+/** Brickset client (retail prices, retirement dates), or null when BRICKSET_API_KEY isn't set. */
+export const brickset = () => (isDemo() ? null : bsCached());
 
-let bp: BarcodeLookupProvider[] | undefined;
-/** Barcode lookup providers with a key, in order (lib/barcode/providers.ts). None in demo mode. One set per process. */
-export const barcodeProviders = (): BarcodeLookupProvider[] => (isDemo() ? [] : (bp ??= providersFromEnv()));
+const bpCached = perKeys(['BARCODE_PROVIDERS', 'BARCODE_PROVIDER_TIMEOUT_MS', 'COMPARETHEBRICKS_API_KEY', 'BRICKECONOMY_API_KEY'], () => providersFromEnv());
+/** Barcode lookup providers with a key, in order (lib/barcode/providers.ts). None in demo mode. */
+export const barcodeProviders = (): BarcodeLookupProvider[] => (isDemo() ? [] : bpCached());
 /** Which barcode lookups are on, for the scanner and Settings. No secrets. */
 export const barcodeCaps = () => (isDemo() ? { ...barcodeCapabilities({}), scanning: true } : barcodeCapabilities());
 

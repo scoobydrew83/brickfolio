@@ -131,6 +131,10 @@ export type SetRow = {
   launchDate?: string | null; // YYYY-MM-DD
   exitDate?: string | null; // YYYY-MM-DD: past = retired, future = expected retirement
   retired?: boolean | null;
+  /** Alerts for this set (blank = the defaults): sell-at price per copy, value swing %, and mute. */
+  sellTarget?: number | null;
+  valueAlertPct?: number | null;
+  alertsMuted?: boolean | null;
 };
 
 /**

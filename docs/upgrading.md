@@ -18,6 +18,7 @@ How to move to a newer Brickfolio release, on each kind of setup, and how to go 
 1. **Back up your database.** See [backup-restore.md](backup-restore.md). On Docker, copy the newest file in `/data/backups` somewhere safe; on Cloudflare, run `npx wrangler d1 export brickfolio --remote --output backup.sql`.
 2. **Read the release's notes in the [CHANGELOG](../CHANGELOG.md).** Recent releases start with a note on what to do first: which database migrations it has (or that it has none), new settings, and anything a particular setup needs (for example "Coolify users: redeploy").
 3. If you're several releases behind, read every release in between.
+4. Settings you can change in the app (**Settings → App settings**, from 0.24.0) start from your server variables: nothing changes on upgrade until you save something there, and a saved value then wins over the variable.
 
 ## Is there a new release?
 

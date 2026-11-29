@@ -3,6 +3,7 @@
 // off; the image routes then pass photos through without keeping them.
 import 'server-only';
 import { hasDisk } from '../hosting';
+import { appEnv } from '../config';
 
 export type ImageStore = {
   kind: 'disk' | 'r2';
@@ -17,7 +18,7 @@ export const validKey = (key: string) => /^(set|minifig)\/[a-z0-9][a-z0-9._-]{0,
 
 /** The store this installation uses, or null when caching is off. */
 export async function imageStore(): Promise<ImageStore | null> {
-  if (process.env.IMAGE_CACHE === 'off') return null;
+  if (appEnv().IMAGE_CACHE === 'off') return null;
   if (process.env.DB_DRIVER === 'd1') {
     const { getCloudflareContext } = await import('@opennextjs/cloudflare');
     const bucket = (getCloudflareContext().env as { IMAGE_CACHE?: R2Like }).IMAGE_CACHE;

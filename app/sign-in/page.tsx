@@ -6,6 +6,7 @@ import { connection } from 'next/server';
 import { authMode } from '@/lib/auth';
 import { configuredProviders, PROVIDER_NAMES } from '@/lib/better-auth';
 import { emailConfigured } from '@/lib/email';
+import { getDb } from '@/lib/db';
 import { signInError } from './errors';
 import { SignInForm } from './SignInForm';
 
@@ -13,6 +14,7 @@ export default async function SignInPage({ searchParams }: { searchParams: Promi
   await connection(); // AUTH_MODE is read at request time, not build time
   if (authMode() !== 'better-auth') redirect('/');
   const { error } = await searchParams;
+  await getDb(); // loads email settings saved in the app (lib/config.ts)
   const mail = emailConfigured();
   return (
     <main className="mx-auto max-w-sm space-y-4 px-4 py-16">

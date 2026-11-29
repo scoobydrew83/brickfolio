@@ -94,12 +94,32 @@ Rebrickable doesn't share every build's parts list through its API: designers ca
 - each set's retail price and how much it has gained (or lost) since, and the whole collection's gain over retail;
 - a **Retiring** chip on sets and wishlist items expected to retire within about six months, and **Retired** once they have;
 - an **Availability** filter on the Sets page (Available, Retiring soon, Retired).
-- **Building instructions** on each set's page: links to LEGO's instruction PDFs (Brickset's `getInstructions2`, which doesn't use the key's daily limit; kept for a week per server).
+- **Building instructions** on each set's page: links to LEGO's instruction PDFs (Brickset's `getInstructions2`; kept for a week per server).
 
 1. Sign in to Brickset, open your account's **API** page, and request a key (free for personal use).
 2. Set it as `BRICKSET_API_KEY` and restart (in Coolify, add it under Environment Variables and redeploy).
 
-Each sync asks Brickset about sets it hasn't checked in 30 days, 50 sets per call and at most 10 calls, to stay well inside the key's daily limit. Retail prices are stored in your collection currency when Brickset has it (USD, GBP, CAD or EUR), otherwise in USD; the gain is only shown when the currencies match. **Settings → Brickset** shows the counts and has **Test key** and **Sync Brickset now**. Prices you could sell for still come only from BrickLink. Once other price sources are stored, **Settings → Currency → Value source** can choose which one Est. Value uses.
+Each sync asks Brickset about sets it hasn't checked in 30 days, 50 sets per call and at most 10 calls, to stay well inside the key's daily limit. Since November 2026 every Brickset call counts against that limit (before, only set lookups did). Retail prices are stored in your collection currency when Brickset has it (USD, GBP, CAD or EUR), otherwise in USD; the gain is only shown when the currencies match. **Settings → Brickset** shows the counts and has **Test key** and **Sync Brickset now**. Prices you could sell for still come only from BrickLink. Once other price sources are stored, **Settings → Currency → Value source** can choose which one Est. Value uses.
+
+### Optional: sync with Rebrickable and Brickset
+
+**Settings → Sync with Rebrickable and Brickset** keeps the sets you own and your wishlist the same in Brickfolio and on either site, both ways. It needs that site's key (`REBRICKABLE_API_KEY` or `BRICKSET_API_KEY`, above).
+
+1. Enter your username (or email) and password for the site and choose **Connect**. Brickfolio signs in once and keeps only the site's sign-in token (Rebrickable's user token, Brickset's user hash), never the password. **Disconnect** forgets the token.
+2. Brickfolio shows what the first sync would change. Choose **Sync now** to run it. From then on, the nightly sync includes the site; **Preview** shows what a sync would change at any time.
+
+What is synced:
+- **Rebrickable:** the set list named **Brickfolio** holds the sets you own and the list named **Wishlist** your wishes. Brickfolio makes them if you don't have them; to sync a list you already have, rename it to one of those names first. Other lists are left alone.
+- **Brickset:** the sets you own (with their quantities) and the sets you want.
+
+How changes are matched (Brickfolio remembers what both sides held after the last sync):
+- **The first sync** adds to each side what only the other has, and where both have a set, the larger quantity wins. Nothing is removed.
+- **Added on either side** since the last sync (a set, or more copies): added to the other. New sets here go to the default collection with a placeholder name and are looked up at the same sync; from Brickset they come in as New when you own more of them new than used.
+- **Removed here** (a copy removed, sold or parted out, a wish removed or bought): removed there too.
+- **Removed only there:** put back there. Brickfolio wins on removals, so remove sets here.
+- Sets you own are counted across every collection; sold and parted-out copies don't count.
+
+Each sync changes at most 100 sets per site and leaves the rest for the next one (Rebrickable allows about one call a second). A set the site doesn't know is listed once and not tried again until it changes here. If the site stops accepting the saved sign-in (for example after a password change), the sync says so: connect again. The sync log and **Settings** show each run's result.
 
 ### Moving your collection in from another tracker
 
@@ -225,6 +245,33 @@ Then open `.env` in an editor and fill in your BrickLink keys. Everything else i
 Everything the app stores lives in the `data` volume: the database, daily backups, the LDraw library and cached photos (`/data/images`, safe to delete; set `IMAGE_CACHE=off` to not keep photos).
 
 **Image tags:** `:latest` is the newest release, `:1.2.3` / `:1.2` pin a release, and `:main` follows the main branch. To choose one, set `BRICKFOLIO_IMAGE=ghcr.io/scoobydrew83/brickfolio:main` in `.env`. To build from source instead, clone the repo and run `docker compose up -d --build`.
+
+## Settings or variables
+
+Most options, and the service keys, can be set in the app, under **Settings → App settings**, instead of as server variables. A value saved there wins over the variable; leave a field empty to use the variable again (or the default). Each field says where its value comes from. Only admins can change them, and the demo can't.
+
+**In Settings → App settings** (the variable still works, as the fallback):
+- Alerts: `ALERT_EMAIL_TO`, `ALERT_WEBHOOK_FORMAT`, `PRICE_SWING_PCT`, `RETIRE_ALERT_DAYS`, `DESIGNER_ALERT_DAYS`, `OFFER_MAX_AGE_DAYS`, `SYNC_ALERT`. The defaults for sets you own (`OWNED_SWING_PCT`, `COLLECTION_SWING_PCT`) are under **Alerts and sync → Sets you own**.
+- Sync budgets: `OTHER_GUIDE_DAILY_CALLS`, `PARTOUT_DAILY_CALLS`, `REBRICKABLE_ID_PAGES_PER_SYNC`.
+- Rebrickable: `REBRICKABLE_PARTS`, `REBRICKABLE_PARTS_MAX_UNMAPPED`, `REBRICKABLE_CATALOG`.
+- Barcodes: `BARCODE_SCANNING`, `BARCODE_PROVIDERS`, `BARCODE_PROVIDER_TIMEOUT_MS`, `COMMUNITY_LIST`.
+- Photos and downloads: `IMAGE_CACHE`, `IMAGE_CACHE_WARM`, `LDRAW_OMR_SYNC`.
+- `MCP_WRITE`, `BETTER_AUTH_OPEN_SIGNUP`, `APP_URL`, `SHARE_BASE_URL`, `BACKUP_KEEP`, `UPDATE_CHECK`.
+
+**Server variables only**, because they're needed before the database opens, belong to the host, or guard sign-in:
+- the database: `DATABASE_PATH`, `DATABASE_URL`, `DATABASE_AUTH_TOKEN`, `DB_DRIVER`, `DB_MIGRATE`;
+- sign-in: `AUTH_MODE`, `ALLOWED_USERS`, `ADMIN_USERS` (your way back in if a setting locks you out), `BETTER_AUTH_SECRET`, `BETTER_AUTH_URL`, `CF_ACCESS_*`, the Google, GitHub and Apple sign-in keys, `CRON_SECRET`, `DEMO_MODE`;
+- the host: `PORT`, `TZ`, `TS_*`, `CLOUDFLARE_TUNNEL_TOKEN`, `SYNC_HOUR` (on Cloudflare the schedule is in `wrangler.jsonc`), `SYNC_TIME_LIMIT`;
+- folders and download addresses: `IMAGE_CACHE_DIR`, `LDRAW_LIBRARY_DIR`, `BACKUP_DIR`, the `*_URL` overrides and `OCR_ASSETS_URL`.
+
+**Keys, tokens and passwords** can be saved in **Settings → App settings** too, once the server has **`SETTINGS_SECRET`** (32 or more random characters, for example from `openssl rand -base64 32`):
+- service keys: the four `BRICKLINK_*` values, `REBRICKABLE_API_KEY`, `BRICKSET_API_KEY`, `COMPARETHEBRICKS_API_KEY`, `BRICKECONOMY_API_KEY`;
+- alert channels: `ALERT_WEBHOOK_URL`, `ALERT_TELEGRAM_*`, `ALERT_PUSHOVER_*`, `ALERT_GOTIFY_*`;
+- email: `EMAIL_PROVIDER`, `EMAIL_FROM`, `SMTP_*`, `RESEND_API_KEY`, `POSTMARK_SERVER_TOKEN`, `AWS_SES_REGION`, `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `CLOUDFLARE_ACCOUNT_ID`, `CLOUDFLARE_EMAIL_API_TOKEN`. **Send a test email** checks them.
+
+They're saved encrypted (AES-GCM with a key made from `SETTINGS_SECRET`), so the database and its backups never hold them readable, and they're never shown again: a field says only whether a key is saved here or set by the server, with **Remove**. They never appear in the API, MCP, exports or logs. Keep `SETTINGS_SECRET` somewhere safe and apart from your backups. If it changes or goes missing, keys saved in the app can't be read: they're ignored (server variables apply), and Settings marks them to be entered again.
+
+The BrickLink token is tied to the server's public IP address (or 0.0.0.0) wherever you enter it.
 
 ## Local only
 

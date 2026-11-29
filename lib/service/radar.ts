@@ -9,6 +9,7 @@ import { retirement } from '../retail';
 import { daysUntil, flagsFor, growthSince, type Flag, type Growth, type PricePoint } from '../radar';
 import { getCurrency, listSets } from './sets';
 import type { Send } from './alerts';
+import { appEnv } from '../config';
 
 export type RadarItem = {
   kind: 'set' | 'wish';
@@ -122,7 +123,7 @@ export async function getRadar(db: DB, todayIso = new Date().toISOString().slice
 
 /** RETIRE_ALERT_DAYS (default 60; 0 turns it off): warn about wishes retiring within this many days. */
 export const retireAlertDays = () => {
-  const n = Number(process.env.RETIRE_ALERT_DAYS ?? 60);
+  const n = Number(appEnv().RETIRE_ALERT_DAYS || 60);
   return Number.isFinite(n) && n > 0 ? Math.min(n, 730) : 0;
 };
 
@@ -144,7 +145,7 @@ export async function notifyRetiring(db: DB, send: Send, days = retireAlertDays(
     const price = w.avgSold != null ? `, average sold ${money(w.avgSold, currency)}` : '';
     return `${displayNo(w.setNo)} ${w.name ?? ''}: retires ${w.exitDate} (in ${d} day${d === 1 ? '' : 's'})${price}`.replace(/\s+:/, ':');
   });
-  const base = process.env.APP_URL?.replace(/\/$/, '');
+  const base = appEnv().APP_URL?.replace(/\/$/, '');
   try {
     await send({
       title: fresh.length === 1 ? `${fresh[0].name ?? displayNo(fresh[0].setNo)} retires soon` : `${fresh.length} wishlist sets retire soon`,

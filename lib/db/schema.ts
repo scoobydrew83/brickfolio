@@ -45,6 +45,15 @@ export const sets = sqliteTable(
     exitDate: text('exit_date'), // YYYY-MM-DD; past = retired, future = expected retirement
     retired: integer('retired', { mode: 'boolean' }),
     bricksetAt: text('brickset_at'), // when Brickset was last asked about this set
+    // Alerts for this set you own (lib/service/owned-alerts.ts). Blank = the defaults in Settings → Alerts and sync.
+    sellTarget: real('sell_target'), // alert when one copy is worth this much (collection currency)
+    valueAlertPct: real('value_alert_pct'), // alert when its value moves this many percent; 0 = never
+    alertsMuted: integer('alerts_muted', { mode: 'boolean' }), // no alerts for this set at all
+    valueAlertBase: real('value_alert_base'), // the value each swing is measured from (per copy)
+    valueAlertCurrency: text('value_alert_currency'),
+    valueAlertAt: text('value_alert_at'), // when that base was set
+    sellAlertedAt: text('sell_alerted_at'), // the sell-target alert went out (until the value drops under it again)
+    retireAlertedAt: text('retire_alerted_at'), // the retiring alert went out (until it leaves the window)
     createdAt: text('created_at').notNull().default(now),
     updatedAt: text('updated_at').notNull().default(now),
   },
@@ -583,6 +592,25 @@ export const idempotencyKeys = sqliteTable(
     createdAt: text('created_at').notNull().default(now),
   },
   (t) => [index('idempotency_keys_created').on(t.createdAt)],
+);
+
+/**
+ * The set-list sync with Rebrickable and Brickset (lib/collection-sync): each set's quantity on both sides after the last
+ * sync, per site and list ('owned' or 'wish'), so the next sync can tell what changed on which side. `unknown` marks a
+ * set the other site doesn't have, so it isn't written there again every night. Losing these rows deletes nothing: the
+ * next sync then just takes the larger quantity of each side.
+ */
+export const syncLinks = sqliteTable(
+  'sync_links',
+  {
+    service: text('service', { enum: ['rebrickable', 'brickset'] }).notNull(),
+    list: text('list', { enum: ['owned', 'wish'] }).notNull(),
+    setNo: text('set_no').notNull(),
+    qty: integer('qty').notNull(),
+    unknown: integer('unknown', { mode: 'boolean' }).notNull().default(false),
+    syncedAt: text('synced_at').notNull().default(now),
+  },
+  (t) => [uniqueIndex('sync_links_key').on(t.service, t.list, t.setNo)],
 );
 
 /** MILS layouts: a grid of cols × rows baseplate modules (32 × 32 studs each). See lib/layouts.ts. */

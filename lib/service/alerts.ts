@@ -9,6 +9,7 @@ import { getCurrency } from './sets';
 import { bestOffers, type BestOffer } from './offers';
 import { sourceLabel } from './prices';
 import { isDemo } from '../demo';
+import { appEnv } from '../config';
 
 export type AlertFormat = 'ntfy' | 'discord' | 'json';
 /** One wish in an alert: under target on BrickLink's average sold price (`avgSold`) or on a retailer offer (`offer`). */
@@ -62,7 +63,7 @@ const httpUrl = (u: string | undefined) => !!u && /^https?:\/\//.test(u);
  * - ALERT_PUSHOVER_TOKEN and ALERT_PUSHOVER_USER
  * - ALERT_GOTIFY_URL and ALERT_GOTIFY_TOKEN
  */
-export function alertChannels(env: Env = process.env, fetchImpl: typeof fetch = fetch): Channel[] {
+export function alertChannels(env: Env = appEnv(), fetchImpl: typeof fetch = fetch): Channel[] {
   const out: Channel[] = [];
   const hook = env.ALERT_WEBHOOK_URL;
   if (httpUrl(hook)) {
@@ -96,7 +97,7 @@ export function alertChannels(env: Env = process.env, fetchImpl: typeof fetch = 
 }
 
 /** A sender for every configured channel, or null when none is set (or in the demo). */
-export function alertsFromEnv(fetchImpl: typeof fetch = fetch, env: Env = process.env): MultiSend | null {
+export function alertsFromEnv(fetchImpl: typeof fetch = fetch, env: Env = appEnv()): MultiSend | null {
   const channels = isDemo() ? [] : alertChannels(env, fetchImpl);
   if (!channels.length) return null;
   const problems: string[] = [];
@@ -158,7 +159,7 @@ export async function notifyUnderTarget(db: DB, send: Send, now = new Date()): P
   const lines = items.map((i) => i.offer != null
     ? `${i.setNo} ${i.name}: ${sourceLabel(i.source!)} offer ${money(i.offer, currency)}, your target ${money(i.target, currency)}${i.url ? ` (${i.url})` : ''}`
     : `${i.setNo} ${i.name}: average sold ${money(i.avgSold!, currency)}, your target ${money(i.target, currency)}`);
-  const base = process.env.APP_URL?.replace(/\/$/, '');
+  const base = appEnv().APP_URL?.replace(/\/$/, '');
   const one = items.length === 1 ? items[0] : null;
   const alert: Alert = {
     title: one ? (one.offer != null ? `${one.name}: ${sourceLabel(one.source!)} offer under your target` : `${one.name} is under your target`) : `${items.length} wishlist sets are under your target`,
@@ -179,7 +180,7 @@ export async function notifyUnderTarget(db: DB, send: Send, now = new Date()): P
 
 /** PRICE_SWING_PCT (default 10; 0 turns it off): alert when a wish's average sold price moves this many percent. */
 export const priceSwingPct = () => {
-  const n = Number(process.env.PRICE_SWING_PCT ?? 10);
+  const n = Number(appEnv().PRICE_SWING_PCT || 10);
   return Number.isFinite(n) && n > 0 ? Math.min(n, 1000) : 0;
 };
 
@@ -214,7 +215,7 @@ export async function notifyPriceSwings(db: DB, send: Send, pct = priceSwingPct(
     const t = w.target != null ? `, your target ${money(w.target, currency)}` : '';
     return `${displayNo(w.setNo)} ${name(w)}: ${changePct < 0 ? 'down' : 'up'} ${signed(changePct)}${since(w.swingBaseAt)}, average sold ${money(w.swingBase!, currency)} → ${money(w.avgSold!, currency)}${t}`;
   });
-  const base = process.env.APP_URL?.replace(/\/$/, '');
+  const base = appEnv().APP_URL?.replace(/\/$/, '');
   const one = swung.length === 1 ? swung[0] : null;
   const allDown = swung.every((s) => s.changePct < 0);
   const allUp = swung.every((s) => s.changePct > 0);
@@ -238,7 +239,7 @@ export async function notifyPriceSwings(db: DB, send: Send, pct = priceSwingPct(
 }
 
 /** SYNC_ALERT=off turns off the sync-problem alert (on whenever an alert channel is set). */
-export const syncAlertOn = (env: Env = process.env) => env.SYNC_ALERT !== 'off';
+export const syncAlertOn = (env: Env = appEnv()) => env.SYNC_ALERT !== 'off';
 const SYNC_ALERT_KEY = 'syncAlertLast';
 
 /**
@@ -247,7 +248,7 @@ const SYNC_ALERT_KEY = 'syncAlertLast';
  * settings and only a change alerts. `problems` are the sync message's parts minus plain notes (daily limit, time limit).
  * Returns an error message instead of throwing.
  */
-export async function notifySyncHealth(db: DB, send: Send, run: { failed: boolean; total: number; errors: number; problems: string[] }, env: Env = process.env): Promise<string | null> {
+export async function notifySyncHealth(db: DB, send: Send, run: { failed: boolean; total: number; errors: number; problems: string[] }, env: Env = appEnv()): Promise<string | null> {
   if (!syncAlertOn(env)) return null;
   const { settings } = await import('../db/schema');
   const lines = [...(run.errors ? [`${run.errors} of ${run.total} set lookup${run.errors === 1 ? '' : 's'} failed`] : []), ...run.problems];

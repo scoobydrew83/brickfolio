@@ -228,5 +228,6 @@ With `MCP_WRITE=on` on the server, the assistant can also change the collection.
 | `remove_copy` | Deletes a copy (the set goes with its last one) | `copyId` (required) |
 | `add_wish` | Puts a set on the wishlist | `setNo` (required), `target`, `condition` (New, Used), `notes` |
 | `remove_wish` | Takes a set off the wishlist | `setNo` (required) |
+| `set_alerts` | Changes a set's alerts: sell target, value swing %, or no alerts | `setNo` (required), `sellTarget`, `valueAlertPct`, `alertsMuted` |
 
 Copy fields: `status` (sealed, built, in_progress, parted_out, sold), `condition`, `location`, `missingPct`, `acquiredDate`, `buildDate`, `pricePaid`, `paidCurrency`, `tax`, `shipping`, `gwp`, `soldDate`, `salePrice`, `saleFees`, `soldVia`, `hasBox`, `hasInstructions`, `stickers` (applied, unapplied, none), `boughtFrom`, `notes`.

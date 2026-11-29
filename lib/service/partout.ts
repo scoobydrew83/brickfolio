@@ -9,13 +9,14 @@ import type { DB } from '../db/types';
 import { isActive, priceGuide, setGuide, type Condition } from '../sets';
 import { copiesBySet } from './sets';
 import { DAILY_LIMIT, RESERVE } from './budget';
+import { appEnv } from '../config';
 
 const NO_COLOR = -1;
 const TTL_DAYS = 30;
 
 /** PARTOUT_DAILY_CALLS: most part prices fetched per daily sync (default 1,500; 0 turns part-out pricing off). */
 export const partoutDailyCalls = () => {
-  const n = Number(process.env.PARTOUT_DAILY_CALLS ?? 1500);
+  const n = Number(appEnv().PARTOUT_DAILY_CALLS ?? 1500);
   return Number.isFinite(n) && n > 0 ? Math.min(Math.floor(n), DAILY_LIMIT - RESERVE) : 0;
 };
 

@@ -49,6 +49,9 @@ services:
       - BACKUP_KEEP
       - CRON_SECRET
       - MCP_WRITE
+      - OWNED_SWING_PCT
+      - COLLECTION_SWING_PCT
+      - SETTINGS_SECRET
     ports:
       - "127.0.0.1:${PORT:-3000}:3000"
     volumes:

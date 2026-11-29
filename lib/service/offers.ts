@@ -7,6 +7,7 @@ import type { DB } from '../db/types';
 import { resolve, type Scheme } from '../identifiers/resolve';
 import { safeHttpsUrl } from '../safe-url';
 import { parseSource, recordPrices, type Guide, type ItemKind, type Observation, type ObservationInput } from './prices';
+import { appEnv } from '../config';
 
 export const MAX_PER_REQUEST = 200;
 const MAX_AGE_DAYS = 30; // posted observations older than this are refused
@@ -23,7 +24,7 @@ export type PostedObservation = {
 
 /** OFFER_MAX_AGE_DAYS: how long an offer counts for alerts and the Wishlist page (default 3). */
 export const offerMaxAgeDays = () => {
-  const n = Number(process.env.OFFER_MAX_AGE_DAYS ?? 3);
+  const n = Number(appEnv().OFFER_MAX_AGE_DAYS || 3);
   return Number.isFinite(n) && n > 0 ? Math.min(n, MAX_AGE_DAYS) : 3;
 };
 

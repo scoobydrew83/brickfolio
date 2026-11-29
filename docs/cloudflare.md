@@ -94,6 +94,7 @@ Run each command and paste the value when asked. If Wrangler says the Worker doe
 npx wrangler secret put CF_ACCESS_TEAM_DOMAIN   # e.g. myteam.cloudflareaccess.com
 npx wrangler secret put CF_ACCESS_AUD           # the AUD tag from step 3
 npx wrangler secret put CRON_SECRET             # any long random string, e.g. from: openssl rand -hex 32
+npx wrangler secret put SETTINGS_SECRET         # optional: 32+ random characters (openssl rand -base64 32); lets you enter the keys below in Settings → App settings instead
 npx wrangler secret put BRICKLINK_CONSUMER_KEY
 npx wrangler secret put BRICKLINK_CONSUMER_SECRET
 npx wrangler secret put BRICKLINK_TOKEN         # BrickLink's "Token Value"

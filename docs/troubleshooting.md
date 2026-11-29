@@ -134,6 +134,18 @@ Each step's error is reported on its own and doesn't stop the others. Prices sav
 
 The variable isn't reaching the container. In Coolify, add it in the Environment Variables tab and redeploy (and check it's in the compose file; see [coolify.md](coolify.md#environment-variables)).
 
+### "Rebrickable no longer accepts the saved sign-in. Connect again in Settings → Sync." (or Brickset)
+
+The set-list sync's saved token stopped working, usually after a password change on that site. In **Settings → Sync with Rebrickable and Brickset**, choose **Disconnect**, then connect again. What was synced is forgotten, so the next sync works like the first: it adds what each side is missing and removes nothing. See [Optional: sync with Rebrickable and Brickset](install.md#optional-sync-with-rebrickable-and-brickset).
+
+### "Rebrickable didn't accept that username and password (or the API key)." or "Brickset didn't accept that username and password."
+
+Check the username (Rebrickable also takes your email) and password on the site itself. Signing in with Google or another provider on the site doesn't give you a password: set one in the site's account settings first.
+
+### "N sets the site doesn't know (…)"
+
+A set in Brickfolio that the other site has no record of, such as a minifigure pack or a number the site writes differently. It's listed once and not tried again until its quantity here changes.
+
 ### "Rebrickable: Invalid token."
 
 The Rebrickable key is wrong. Generate one under your Rebrickable profile's **Settings → API**.

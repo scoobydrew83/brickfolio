@@ -1,9 +1,10 @@
 // Brickset API v3 client: original retail prices and launch/retirement dates. BrickLink stays the source of what
 // sets sell for; Brickset adds what they cost new. Docs: https://brickset.com/article/52664/api-version-3-documentation
-// Free key from brickset.com (Account → API key). Only getSets counts against the key's daily limit, so set numbers
-// are asked for in batches.
+// Free key from brickset.com (Account → API key). Since API 1.10 (Nov 2026) every call counts against the key's daily
+// limit (before, only getSets did), so set numbers are asked for in batches.
 
 import { safeHttpsUrl } from '../safe-url';
+import { appEnv } from '../config';
 
 const BASE = 'https://brickset.com/api/v3.asmx';
 const BATCH = 50;
@@ -22,7 +23,7 @@ export type RetailSource = {
    * an answer for (found or not), so the caller can tell unknown sets from ones it ran out of calls for.
    */
   sets(setNos: string[], opts?: { maxCalls?: number }): Promise<{ found: BsSet[]; asked: string[] }>;
-  /** LEGO's building instruction PDFs for one set (getInstructions2, which doesn't count against the daily limit). */
+  /** LEGO's building instruction PDFs for one set (getInstructions2). */
   instructions?(setNo: string): Promise<Instruction[]>;
 };
 
@@ -144,6 +145,6 @@ export function createBrickset(key: string, fetchImpl: typeof fetch = fetch): Re
 
 /** Client from BRICKSET_API_KEY, or null when it isn't set (the feature is optional). */
 export function bricksetFromEnv(): RetailSource | null {
-  const key = process.env.BRICKSET_API_KEY;
+  const key = appEnv().BRICKSET_API_KEY;
   return key ? createBrickset(key) : null;
 }

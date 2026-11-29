@@ -11,6 +11,7 @@ import type { RbExternal, SetPartsSource } from '../rebrickable/client';
 import { setNo as fullSetNo } from '../sets';
 import { rbMappings } from './identifiers';
 import { reconcileMissing } from './missing';
+import { appEnv } from '../config';
 
 export type PartsSource = (typeof PARTS_SOURCES)[number];
 
@@ -33,10 +34,10 @@ export async function replaceParts(db: DB, setId: number, parts: SetPart[], sour
 // ---- parts lists from Rebrickable ----
 
 /** REBRICKABLE_PARTS (default on; `off` keeps parts lists on BrickLink). */
-export const partsFromRebrickable = (env: Record<string, string | undefined> = process.env) => env.REBRICKABLE_PARTS?.trim().toLowerCase() !== 'off';
+export const partsFromRebrickable = (env: Record<string, string | undefined> = appEnv()) => env.REBRICKABLE_PARTS?.trim().toLowerCase() !== 'off';
 
 /** REBRICKABLE_PARTS_MAX_UNMAPPED: most part lots (percent, default 2) that may lack a BrickLink match before BrickLink's list is used. */
-export function maxUnmappedPct(env: Record<string, string | undefined> = process.env): number {
+export function maxUnmappedPct(env: Record<string, string | undefined> = appEnv()): number {
   const raw = env.REBRICKABLE_PARTS_MAX_UNMAPPED?.trim().replace(/%$/, '');
   const n = raw ? Number(raw) : 2;
   return Number.isFinite(n) && n >= 0 ? Math.min(n, 100) : 2;

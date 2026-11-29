@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useMemo, useState, useTransition } from 'react';
 import { Copy, Download, ExternalLink, ListX, Pencil, Plus, RefreshCw } from 'lucide-react';
-import { addCopy, editCopy, editSet, refreshPartsFor, relookupSet, removeCopy, removeSet, priceSetParts, saveMissingParts, type Result } from '@/app/actions';
+import { addCopy, editCopy, editSet, editSetAlerts, refreshPartsFor, relookupSet, removeCopy, removeSet, priceSetParts, saveMissingParts, type Result } from '@/app/actions';
 import type { BuildMatch } from '@/lib/service/builds';
 import type { MissingSummary } from '@/lib/service/missing';
 import type { Partout } from '@/lib/service/partout';
@@ -20,7 +20,7 @@ import { CopyForm } from './board/CopyForm';
 import { retailGain, retirement } from '@/lib/retail';
 import { SetForm } from './board/SetForm';
 import { blLink, moneyIn } from './board/ui';
-import { Banner, Button, Callout, CONDITION_TONE, Chip, EmptyState, FilterChip, buttonClass, cx, toast } from './ui';
+import { Banner, Button, Callout, CONDITION_TONE, Chip, EmptyState, FilterChip, buttonClass, cx, field, toast } from './ui';
 
 type Props = { set: SetRow; parts: PartRow[]; prices: { date: string; avgSold: number | null }[]; currency: string; locations: string[]; priced: boolean; model: { fileName: string; author: string | null } | null; library: boolean; builds: BuildMatch[]; view?: '3d'; missing: MissingSummary; missingCopyId: number | null; guide: 'N' | 'U' | null; partout: (Partout & { unpriced: number }) | null; partsPriced: boolean; sources: ValueSources; conditions: Conditions; collections?: { id: number; name: string }[]; collection?: number; writable?: 'all' | number[]; instructions?: Instruction[] };
 type Side = { amount: number | null; observedOn: string; sampleSize: number | null } | null;
@@ -220,6 +220,8 @@ export default function SetDetail({ set: s, parts, prices, currency, locations, 
               </Callout>
             </section>
           )}
+
+          {canAny && s.qty > 0 && <SetAlerts s={s} money={money} currency={currency} />}
 
           {instructions.length > 0 && (
             <section aria-labelledby="instructions-title">
@@ -492,5 +494,52 @@ function PartoutCallout({ p, complete, money, canPrice, pending, onPrice }: { p:
         <Button size="sm" className="mt-2" loading={pending} onClick={onPrice}>Price {p.unpriced} part{p.unpriced === 1 ? '' : 's'} now</Button>
       )}
     </Callout>
+  );
+}
+
+/** A set's alert rules: a sell target per copy, its own value swing % (blank = the default), or no alerts at all. */
+function SetAlerts({ s, money, currency }: { s: SetRow; money: (v: unknown) => string; currency: string }) {
+  const [open, setOpen] = useState(false);
+  const [pending, start] = useTransition();
+  const [error, setError] = useState<string | null>(null);
+  const router = useRouter();
+  const summary = s.alertsMuted ? 'Muted' : [s.sellTarget != null && `sell at ${money(s.sellTarget)}`, s.valueAlertPct != null && (s.valueAlertPct ? `swing ${s.valueAlertPct}%` : 'no value swings')].filter(Boolean).join(' · ') || 'Default alerts';
+  const save = (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    const f = Object.fromEntries(new FormData(e.currentTarget));
+    setError(null);
+    start(async () => {
+      const r = await editSetAlerts(s.setNo, { ...f, alertsMuted: f.alertsMuted === 'on' });
+      if (!r.ok) return setError(r.error);
+      setOpen(false);
+      router.refresh();
+    });
+  };
+  return (
+    <section aria-labelledby="alerts-title">
+      <div className="flex items-baseline justify-between gap-3">
+        <h2 id="alerts-title" className="text-sm font-semibold">Alerts</h2>
+        <button type="button" onClick={() => setOpen(!open)} aria-expanded={open} className="text-sm text-link hover:underline">{open ? 'Close' : 'Change'}</button>
+      </div>
+      {!open ? <p className="mt-1 text-sm text-fg-3">{summary}</p> : (
+        <form onSubmit={save} className="mt-2 grid grid-cols-2 gap-3">
+          <label className="block text-sm">Sell target ({currency}, a copy)
+            <input name="sellTarget" type="number" min={0} step="0.01" defaultValue={s.sellTarget ?? ''} placeholder="None" className={field} />
+          </label>
+          <label className="block text-sm">Value swing (%)
+            <input name="valueAlertPct" type="number" min={0} max={1000} step="0.5" defaultValue={s.valueAlertPct ?? ''} placeholder="Default" className={field} />
+          </label>
+          <label className="col-span-2 flex items-center gap-2 text-sm">
+            <input name="alertsMuted" type="checkbox" defaultChecked={!!s.alertsMuted} className="size-4" /> No alerts for this set
+          </label>
+          <p className="col-span-2 text-xs text-fg-3">The sell target alerts once its value reaches it. A blank swing uses the default from Settings → Alerts and sync; 0 means no value-swing alerts for this set.</p>
+          {error && <div className="col-span-2"><Banner kind="error">{error}</Banner></div>}
+          <div className="col-span-2 flex gap-2">
+            <Button variant="primary" type="submit" loading={pending}>Save</Button>
+            <Button variant="ghost" onClick={() => setOpen(false)}>Cancel</Button>
+          </div>
+        </form>
+      )}
+    </section>
   );
 }

@@ -40,6 +40,8 @@ Add these in the resource's **Environment Variables** tab:
 | `ALLOWED_USERS` | Your Tailscale login(s), comma-separated. Empty lets anyone on the tailnet in. |
 | `BRICKLINK_CONSUMER_KEY`, `BRICKLINK_CONSUMER_SECRET`, `BRICKLINK_TOKEN`, `BRICKLINK_TOKEN_SECRET` | Your BrickLink API keys. |
 
+**`SETTINGS_SECRET`** (32+ random characters, from `openssl rand -base64 32`) lets you enter the BrickLink and other keys, alert tokens and email settings in the app instead (**Settings → App settings**), saved encrypted. Then only `TS_AUTHKEY`, `ALLOWED_USERS` and `SETTINGS_SECRET` need to be here. See [Settings or variables](install.md#settings-or-variables).
+
 Optional ones: `ADMIN_USERS`, `REBRICKABLE_API_KEY`, `BRICKSET_API_KEY`, an alert channel (see [alerts.md](alerts.md)), `APP_URL`, `TZ`, `SYNC_HOUR`, `BACKUP_KEEP`, `TS_HOSTNAME`. Each is explained in [`.env.example`](../.env.example).
 
 **Coolify passes only the variables listed under `environment:` in `compose.coolify-tailscale.yml`.** There is no `.env` file in Coolify, so a variable you set in the tab but that the file doesn't list never reaches the app. If a setting seems ignored, check that its name is under `environment:` in the file. For a variable the file doesn't list (for example `COMPARETHEBRICKS_API_KEY` or `REBRICKABLE_CATALOG`), add a line `- NAME` to that list: in your pasted copy for a Docker Compose Empty resource, or in your own fork for a Git-based one.

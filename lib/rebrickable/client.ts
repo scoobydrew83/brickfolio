@@ -1,6 +1,8 @@
 // Rebrickable API v3 client: catalog data only (themes, set details, minifigures, part and colour IDs). Rebrickable has no prices,
 // so BrickLink stays the source for every value in the app. Docs: https://rebrickable.com/api/v3/docs/
 // Free key from your Rebrickable account settings. The API allows about one call per second.
+import { appEnv } from '../config';
+
 
 const BASE = 'https://rebrickable.com/api/v3';
 const GAP_MS = 1100;
@@ -251,6 +253,6 @@ export function createRebrickable(key: string, fetchImpl: typeof fetch = fetch, 
 
 /** Client from REBRICKABLE_API_KEY, or null when it isn't set (the feature is optional). */
 export function rebrickableFromEnv(): Rebrickable | null {
-  const key = process.env.REBRICKABLE_API_KEY;
+  const key = appEnv().REBRICKABLE_API_KEY;
   return key ? createRebrickable(key) : null;
 }

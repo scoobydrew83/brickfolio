@@ -12,6 +12,7 @@ import { ses } from './ses';
 import { smtp } from './smtp';
 import { authEmail, type AuthEmailInput, type AuthEmailKind } from './templates';
 import { EmailError, type EmailEnv, type EmailMessage, type EmailProvider } from './types';
+import { appEnv } from '../config';
 
 export type { EmailEnv, EmailMessage } from './types';
 export type { AuthEmailKind } from './templates';
@@ -23,7 +24,7 @@ export const EMAIL_PROVIDERS = Object.keys(PROVIDERS);
 const providerName = (env: EmailEnv) => (env.EMAIL_PROVIDER ?? '').trim().toLowerCase();
 
 /** What's set up: the provider, and what's missing (empty when it can send). */
-export function emailStatus(env: EmailEnv = process.env): { provider: string | null; missing: string[] } {
+export function emailStatus(env: EmailEnv = appEnv()): { provider: string | null; missing: string[] } {
   const name = providerName(env);
   if (!name) return { provider: null, missing: ['EMAIL_PROVIDER'] };
   const p = PROVIDERS[name];
@@ -32,12 +33,12 @@ export function emailStatus(env: EmailEnv = process.env): { provider: string | n
 }
 
 /** True when EMAIL_PROVIDER (and its keys) are set. */
-export function emailConfigured(env: EmailEnv = process.env): boolean {
+export function emailConfigured(env: EmailEnv = appEnv()): boolean {
   return emailStatus(env).missing.length === 0;
 }
 
 /** Sends one email. Throws an Error with a readable message (the provider's own error text, no secrets) on failure. */
-export async function sendEmail(msg: EmailMessage, env: EmailEnv = process.env): Promise<void> {
+export async function sendEmail(msg: EmailMessage, env: EmailEnv = appEnv()): Promise<void> {
   const { provider, missing } = emailStatus(env);
   if (missing.length) throw new EmailError(provider ?? 'email', `not set up (${missing.join(', ')})`);
   const to = msg.to.trim();
@@ -47,6 +48,6 @@ export async function sendEmail(msg: EmailMessage, env: EmailEnv = process.env):
 }
 
 /** Sends one of the auth emails (subject + plain text + simple HTML built here). Throws an Error with a readable message on failure. */
-export async function sendAuthEmail(kind: AuthEmailKind, msg: AuthEmailInput, env: EmailEnv = process.env): Promise<void> {
+export async function sendAuthEmail(kind: AuthEmailKind, msg: AuthEmailInput, env: EmailEnv = appEnv()): Promise<void> {
   await sendEmail({ to: msg.to, ...authEmail(kind, msg) }, env);
 }

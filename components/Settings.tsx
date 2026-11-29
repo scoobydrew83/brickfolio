@@ -1,6 +1,6 @@
 'use client';
 import { useEffect, useRef, useState, useTransition } from 'react';
-import { previewImport, alertsInfo, sendTestAlert, type AlertsInfo, updateStatus, clearImageCache, imageCacheStatus, type ImageCacheStatus, shareCodes, syncCommunityNow, bricksetStatus, downloadLdrawLibrary, ldrawLibraryStatus, rebrickableStatus, syncBricksetNow, syncRebrickableNow, testBricksetKey, testRebrickableKey, type BricksetStatus, type RebrickableStatus, addLocation, addCollection, renameCollection, deleteCollection, reorderCollections, createShareLink, deleteLocation, revokeShareLink, importFile, renameLocation, setCurrency, setValueSource, type Result } from '@/app/actions';
+import { previewImport, alertsInfo, sendTestAlert, saveOwnedAlertDefaults, type AlertsInfo, updateStatus, clearImageCache, imageCacheStatus, type ImageCacheStatus, shareCodes, syncCommunityNow, bricksetStatus, downloadLdrawLibrary, ldrawLibraryStatus, rebrickableStatus, syncBricksetNow, syncRebrickableNow, testBricksetKey, testRebrickableKey, type BricksetStatus, type RebrickableStatus, addLocation, addCollection, renameCollection, deleteCollection, reorderCollections, createShareLink, deleteLocation, revokeShareLink, importFile, renameLocation, setCurrency, setValueSource, type Result } from '@/app/actions';
 import { Copy } from 'lucide-react';
 import { Banner, Button, Confirm, DatePicker, Select, field, toast } from './ui';
 import { PageHeader } from './shell/PageHeader';
@@ -9,6 +9,8 @@ import type { BarcodeCapabilities } from '@/lib/barcode/providers';
 import type { CommunityStatus } from '@/lib/barcode/community';
 import Link from 'next/link';
 import { PeopleSection } from './settings/People';
+import { ListSyncSection } from './settings/ListSync';
+import { AppSettingsSection } from './settings/AppSettings';
 import { InvitationsSection } from './settings/Invitations';
 import { TokensSection, type Token } from './settings/Tokens';
 import type { InviteRow } from '@/lib/service/invitations';
@@ -151,11 +153,13 @@ export default function Settings({ people, me, envAdmins, passwords, invitations
 
       <RebrickableSection initial={rebrickable} />
       <BricksetSection initial={brickset} />
+      <ListSyncSection />
       <BarcodeSection status={barcodes} />
 
       <LdrawSection initial={ldraw} />
       <ImageCacheSection />
       <AlertsSection />
+      <AppSettingsSection />
 
       <section className={`${section} text-sm text-fg-2`}>
         <h2 className={`${h2} text-fg`}>About this server</h2>
@@ -239,7 +243,7 @@ function RebrickableSection({ initial }: { initial: RebrickableStatus }) {
       <section className={section}>
         <h2 className={h2}>Rebrickable</h2>
         <p className="text-sm text-fg-3">
-          Add a free key from your Rebrickable profile (Settings → API) as <code className="rounded-chip bg-muted px-1">REBRICKABLE_API_KEY</code>, then redeploy, to get themes, minifig counts and What can I build?
+          Add a free key from your Rebrickable profile (Settings → API) in App settings → Service keys (or as <code className="rounded-chip bg-muted px-1">REBRICKABLE_API_KEY</code>) to get themes, minifig counts and What can I build?
         </p>
       </section>
     );
@@ -284,7 +288,7 @@ function CatalogFiles({ catalog }: { catalog: RebrickableStatus['stats']['catalo
   const day = (iso: string | null) => (iso ? iso.slice(0, 10) : null);
   const num = (n: number | null) => (n ?? 0).toLocaleString();
   if (catalog.mode === 'off') {
-    return <p className="text-sm text-fg-3">Catalog downloads are off (<code className="rounded-chip bg-muted px-1">REBRICKABLE_CATALOG=off</code>): themes and sets are asked of the API one by one.</p>;
+    return <p className="text-sm text-fg-3">Catalog downloads are off (App settings → Rebrickable): themes and sets are asked of the API one by one.</p>;
   }
   return (
     <div className="space-y-1 text-sm">
@@ -322,7 +326,7 @@ function BricksetSection({ initial }: { initial: BricksetStatus }) {
       <section className={section}>
         <h2 className={h2}>Brickset</h2>
         <p className="text-sm text-fg-3">
-          Add a free key from brickset.com (your account → API) as <code className="rounded-chip bg-muted px-1">BRICKSET_API_KEY</code>, then redeploy, to see each set&apos;s original retail price, your gain over retail, and which sets are retiring.
+          Add a free key from brickset.com (your account → API) in App settings → Service keys (or as <code className="rounded-chip bg-muted px-1">BRICKSET_API_KEY</code>) to see each set&apos;s original retail price, your gain over retail, and which sets are retiring.
         </p>
       </section>
     );
@@ -371,7 +375,7 @@ function BarcodeSection({ status: { caps, saved, community } }: { status: Barcod
   return (
     <section id="barcodes" className={section}>
       <h2 className={h2}>Barcode scanning</h2>
-      {!caps.scanning ? <p className="text-sm text-fg-3">Turned off with {code('BARCODE_SCANNING=off')}.</p> : (
+      {!caps.scanning ? <p className="text-sm text-fg-3">Turned off in App settings → Barcode scanning.</p> : (
         <>
           <p className="text-sm text-fg-3">
             <Link href="/scan" className="font-medium text-link hover:underline">Scan</Link> the UPC or EAN on a box to add it.{' '}
@@ -489,7 +493,7 @@ function VersionInfo({ initial }: { initial: UpdateStatus }) {
     <div className="space-y-2">
       <p>
         Brickfolio <b className="tabular-nums">{st.current}</b>
-        {!st.enabled ? <> · update check off (<code className="rounded-chip bg-muted px-1">UPDATE_CHECK=off</code>)</>
+        {!st.enabled ? <> · update check off (App settings)</>
           : st.updateAvailable ? null
           : st.latest ? <> · up to date{when ? ` (checked ${when})` : ''}</>
           : <> · {st.error ?? 'not checked for updates yet'}</>}
@@ -589,6 +593,41 @@ function ImportForm({ pending, run }: { pending: boolean; run: (fn: () => Promis
   );
 }
 
+/** Defaults for alerts on sets you own; each set's page can override them. */
+function OwnedAlertsForm({ initial }: { initial: AlertsInfo['owned'] }) {
+  const [saving, startSave] = useTransition();
+  const [error, setError] = useState<string | null>(null);
+  const save = (e: React.FormEvent<HTMLFormElement>) => {
+    e.preventDefault();
+    const data = Object.fromEntries(new FormData(e.currentTarget));
+    setError(null);
+    startSave(async () => {
+      const r = await saveOwnedAlertDefaults(data);
+      if (!r.ok) return setError(r.error);
+      toast.success('Saved.');
+    });
+  };
+  return (
+    <form onSubmit={save} className="space-y-3 pt-2">
+      <h3 className="text-sm font-semibold text-fg">Sets you own</h3>
+      <p className="text-sm text-fg-3">An alert when a set’s value moves this much since the last alert, when the whole collection does, and when a set you own will retire within this many days. A sell target and a different swing are set on each set’s page. 0 turns an alert off.</p>
+      <div className="grid gap-3 sm:grid-cols-3">
+        <label className="block text-sm">Set value swing (%)
+          <input name="setPct" type="number" min={0} max={1000} step="0.5" defaultValue={initial.setPct} required className={field} />
+        </label>
+        <label className="block text-sm">Collection swing (%)
+          <input name="collectionPct" type="number" min={0} max={1000} step="0.5" defaultValue={initial.collectionPct} required className={field} />
+        </label>
+        <label className="block text-sm">Retiring within (days)
+          <input name="retireDays" type="number" min={0} max={1000} step="1" defaultValue={initial.retireDays} required className={field} />
+        </label>
+      </div>
+      {error && <Banner kind="error">{error}</Banner>}
+      <Button type="submit" loading={saving}>Save alert defaults</Button>
+    </form>
+  );
+}
+
 const ENV = (name: string) => <code className="rounded-chip bg-muted px-1">{name}</code>;
 
 /** Where alerts go (wishlist prices, retirements, sync problems), a test button, and the last ten syncs. */
@@ -611,12 +650,13 @@ function AlertsSection() {
       {info.channels.length ? (
         <>
           <p className="text-sm text-fg-3">
-            Alerts go to <b className="text-fg">{info.channels.join(', ')}</b>: wishlist sets under your target or swinging in price, retirements, Designer Program dates
+            Alerts go to <b className="text-fg">{info.channels.join(', ')}</b>: wishlist sets under your target or swinging in price, sets you own that move in value, reach your sell target or retire soon, the collection’s value, retirements, Designer Program dates
             {info.syncAlert ? ', and syncs that fail or finish with problems (once per problem, and once when it clears)' : ''}.
-            {!info.syncAlert && <> Sync problem alerts are off ({ENV('SYNC_ALERT=off')}).</>}
+            {!info.syncAlert && <> Sync problem alerts are off (App settings → Alerts).</>}
           </p>
           {error && <Banner kind="error">{error}</Banner>}
           <Button variant="secondary" loading={testing} onClick={test}>Send a test alert</Button>
+          <OwnedAlertsForm initial={info.owned} />
         </>
       ) : (
         <p className="text-sm text-fg-3">

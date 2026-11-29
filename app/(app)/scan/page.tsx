@@ -24,7 +24,7 @@ async function Content() {
   const blocked = await pageBlock('member'); // #50
   if (blocked) return <p className="py-24 text-center text-fg-3">{blocked}</p>;
   const caps = barcodeCaps();
-  if (!caps.scanning) return <p className="py-24 text-center text-fg-3">Barcode scanning is turned off on this server (BARCODE_SCANNING=off).</p>;
+  if (!caps.scanning) return <p className="py-24 text-center text-fg-3">Barcode scanning is turned off (Settings → App settings → Barcode scanning).</p>;
   const db = await getDb();
   const [locations, series] = await Promise.all([listLocations(db), cmfSeries(db)]);
   return <ScanView locations={locations} caps={caps} demo={isDemo()} series={series} ocr={ocrPaths()} />;

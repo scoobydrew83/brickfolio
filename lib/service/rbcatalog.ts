@@ -13,6 +13,7 @@ import { builds, catalogFiles, identifiers, rbInventories, rbInventoryParts, set
 import { CHUNK, resolveMany, toRow, type Mapping } from '../identifiers/resolve';
 import { streamCsv } from '../rebrickable/csv';
 import { setNo as fullSetNo } from '../sets';
+import { appEnv } from '../config';
 
 export const CATALOG_FILES = ['themes', 'colors', 'sets', 'parts', 'inventories', 'inventory_parts', 'elements'] as const;
 export type CatalogFile = (typeof CATALOG_FILES)[number];
@@ -37,7 +38,7 @@ const MIN_GAP_MS = 20 * 3_600_000;
 const BATCH_ROWS = 2000;
 
 /** REBRICKABLE_CATALOG, defaulting to `full` on Node and `owned` on D1. `full` on D1 becomes `owned` (`clamped`). */
-export function catalogMode(env: Record<string, string | undefined> = process.env): { mode: CatalogMode; clamped: boolean } {
+export function catalogMode(env: Record<string, string | undefined> = appEnv()): { mode: CatalogMode; clamped: boolean } {
   // D1 and Vercel get the small import: the full one is over a million rows written, and on Vercel nothing runs it
   // outside a request (the sync imports `owned`; `full` waits for the always-on scheduler, which Vercel doesn't have).
   const small = env.DB_DRIVER === 'd1' || !!env.VERCEL;

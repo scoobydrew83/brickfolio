@@ -10,6 +10,7 @@ import { getCurrency, type Result } from './sets';
 import { ownedSummary } from './copies';
 
 import { STAGES, type Stage } from '../designer';
+import { appEnv } from '../config';
 
 export { STAGES, STAGE_LABEL, type Stage } from '../designer';
 
@@ -121,7 +122,7 @@ export async function removeProject(db: DB, id: number): Promise<Result> {
 
 /** DESIGNER_ALERT_DAYS (default 7; 0 = off): warn this many days before a watched pre-order opens, and 3 days before it closes. */
 export const designerAlertDays = () => {
-  const n = Number(process.env.DESIGNER_ALERT_DAYS ?? 7);
+  const n = Number(appEnv().DESIGNER_ALERT_DAYS || 7);
   return Number.isFinite(n) && n > 0 ? Math.min(n, 90) : 0;
 };
 const CLOSE_DAYS = 3;
@@ -144,7 +145,7 @@ export async function notifyDesigner(db: DB, send: Send, days = designerAlertDay
     ...closing.map((p) => { const d = daysUntil(p.preorderEnd!, today); return `${p.name}: pre-order closes ${p.preorderEnd} (${d === 0 ? 'today' : `in ${d} day${d === 1 ? '' : 's'}`})${price(p)}`; }),
   ];
   const all = [...opening, ...closing];
-  const base = process.env.APP_URL?.replace(/\/$/, '');
+  const base = appEnv().APP_URL?.replace(/\/$/, '');
   try {
     await send({
       title: all.length === 1 ? (closing.length ? `${all[0].name}: last days to pre-order` : `${all[0].name}: pre-order opens soon`) : `${all.length} Designer Program pre-orders need a look`,

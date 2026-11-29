@@ -42,6 +42,7 @@ import { rebrickableStats, type RebrickableStats } from '@/lib/service/catalog';
 import { retailStats, syncRetail, type RetailStats } from '@/lib/service/retail';
 import { rebrickableRun, startRebrickableSync, type RebrickableRun } from '@/lib/rebrickable/run';
 import { authMode } from '@/lib/auth';
+import { appEnv } from '@/lib/config';
 
 export type Result = svc.Result<{ token?: string; url?: string; id?: number }>;
 
@@ -297,7 +298,7 @@ export async function setValueSource(source: string) { return act('admin', async
 export async function createToken(name: string, expiresInDays: number | null = null) { return act('signed-in', async (a) => tokens.createToken(await getDb(), name, a.login, expiresInDays)); }
 /** Public origin for share links: SHARE_BASE_URL, else APP_URL, else this request's host. */
 async function shareBase(): Promise<string> {
-  const env = process.env.SHARE_BASE_URL || process.env.APP_URL;
+  const env = appEnv().SHARE_BASE_URL || appEnv().APP_URL;
   if (env) return env.replace(/\/$/, '');
   const h = await headers();
   const host = (h.get('x-forwarded-host') ?? h.get('host') ?? 'localhost').split(',')[0].trim();
@@ -511,7 +512,8 @@ export type RebrickableStatus = { key: boolean; stats: RebrickableStats; run: Re
 /** Settings → Rebrickable: whether the key is set, how many sets are matched, and any running sync. */
 export async function rebrickableStatus(): Promise<RebrickableStatus | null> {
   if (!(await allowed('admin'))) return null;
-  return { key: !!rebrickable(), stats: await rebrickableStats(await getDb()), run: rebrickableRun() };
+  const db = await getDb(); // loads keys saved in Settings first
+  return { key: !!rebrickable(), stats: await rebrickableStats(db), run: rebrickableRun() };
 }
 
 /** Makes one call to Rebrickable with the key and reports what it said. */
@@ -544,7 +546,8 @@ export type BricksetStatus = { key: boolean; stats: RetailStats };
 /** Settings → Brickset: whether the key is set and how many sets have retail prices and dates. */
 export async function bricksetStatus(): Promise<BricksetStatus | null> {
   if (!(await allowed('admin'))) return null;
-  return { key: !!brickset(), stats: await retailStats(await getDb()) };
+  const db = await getDb();
+  return { key: !!brickset(), stats: await retailStats(db) };
 }
 
 /** Makes one call to Brickset with the key and reports what it said. */
@@ -1048,12 +1051,42 @@ export async function shareCodes(opts: { minifigNumbers?: boolean } = {}): Promi
   return { ok: true, file, issueUrl: community.shareIssueUrl(file), figNumbersAvailable };
 }
 
-export type AlertsInfo = { channels: string[]; syncAlert: boolean; syncs: svc.SyncRunRow[] };
+export type AlertsInfo = { channels: string[]; syncAlert: boolean; syncs: svc.SyncRunRow[]; owned: import('@/lib/service/owned-alerts').OwnedAlertDefaults };
 /** Settings → Alerts and sync: the configured channels and the last ten syncs (admins only). */
 export async function alertsInfo(): Promise<AlertsInfo | null> {
   if (!(await allowed('admin'))) return null;
   const { alertsFromEnv, syncAlertOn } = await import('@/lib/service/alerts');
-  return { channels: alertsFromEnv()?.channels ?? [], syncAlert: syncAlertOn(), syncs: await svc.recentSyncs(await getDb(), 10) };
+  const { ownedAlertDefaults } = await import('@/lib/service/owned-alerts');
+  const db = await getDb();
+  return { channels: alertsFromEnv()?.channels ?? [], syncAlert: syncAlertOn(), syncs: await svc.recentSyncs(db, 10), owned: await ownedAlertDefaults(db) };
+}
+
+/** Settings → the defaults for alerts on sets you own (each 0 or more; 0 turns that alert off). */
+export async function saveOwnedAlertDefaults(form: Record<string, unknown>): Promise<Result> {
+  return act('admin', async () => {
+    const out: Record<string, number> = {};
+    for (const [k, label] of [['setPct', 'Set swing'], ['collectionPct', 'Collection swing'], ['retireDays', 'Retiring within']] as const) {
+      const n = Number(form[k]);
+      if (form[k] === '' || form[k] === undefined || !Number.isFinite(n) || n < 0 || n > 1000) return { ok: false, error: `${label} must be 0–1000.` };
+      out[k] = n;
+    }
+    await (await import('@/lib/service/owned-alerts')).saveOwnedAlertDefaults(await getDb(), out);
+    return { ok: true };
+  });
+}
+
+/** A set's page → its alert rules: sell target, swing % (blank = the default), mute. Needs write access to the set. */
+export async function editSetAlerts(setNo: string, form: Record<string, unknown>): Promise<Result> {
+  return act('member', async (a) => {
+    const p = await input({ setNo }, true);
+    if (!p.ok) return p;
+    const no = await setGuard(a, p.value.setNo, false);
+    if (no) return no;
+    const { parseSetAlerts, saveSetAlerts } = await import('@/lib/service/owned-alerts');
+    const r = parseSetAlerts(form);
+    if (!r.ok) return r;
+    return (await saveSetAlerts(await getDb(), p.value.setNo, r.value)) ? { ok: true } : { ok: false, status: 404, error: `#${p.value.setNo} isn't in the collection.` };
+  });
 }
 
 /** Settings → sends a test message to every alert channel and says which ones failed. */
@@ -1062,7 +1095,7 @@ export async function sendTestAlert(): Promise<Result> {
     const { alertsFromEnv } = await import('@/lib/service/alerts');
     const send = alertsFromEnv();
     if (!send) return { ok: false, error: 'No alert channel is set.' };
-    const base = process.env.APP_URL?.replace(/\/$/, '');
+    const base = appEnv().APP_URL?.replace(/\/$/, '');
     try {
       await send({ title: 'Brickfolio test alert', message: 'Alerts reach you here.', url: base ? `${base}/settings` : null, items: [] });
     } catch (e) {
@@ -1070,4 +1103,92 @@ export async function sendTestAlert(): Promise<Result> {
     }
     return send.problems.length ? { ok: false, error: `Sent, but not to ${send.problems.join('; ')}` } : { ok: true };
   });
+}
+
+// ---- Two-way set-list sync with Rebrickable and Brickset (Settings → Sync with Rebrickable and Brickset) ----
+
+export type ListSyncStatus = import('@/lib/collection-sync/sync').ServiceStatus;
+const listSync = () => import('@/lib/collection-sync/sync');
+type Site = 'rebrickable' | 'brickset';
+
+/** Admin-only, not in the demo, for a known site; keeps the message a run or preview reports. */
+async function listSyncAct(service: string, fn: (db: Awaited<ReturnType<typeof getDb>>, site: Site) => Promise<{ ok: true; message?: string } | { ok: false; error: string }>): Promise<Result & { message?: string }> {
+  if (!(await allowed('admin'))) return { ok: false, error: perm.denied('admin') };
+  if (isDemo()) return { ok: false, error: DEMO_ERROR };
+  if (service !== 'rebrickable' && service !== 'brickset') return { ok: false, error: 'Unknown site.' };
+  try {
+    const r = await fn(await getDb(), service);
+    if (r.ok) refresh();
+    return r.ok ? { ok: true, ...(r.message ? { message: r.message } : {}) } : r;
+  } catch (e) {
+    return { ok: false, error: e instanceof Error ? e.message : String(e) };
+  }
+}
+
+/** Each site's connection and last sync, for admins. */
+export async function listSyncStatus(): Promise<ListSyncStatus[] | null> {
+  if (!(await allowed('admin'))) return null;
+  return (await listSync()).syncStatus(await getDb());
+}
+
+/** Signs in to the site once; only its user token is kept, never the password. */
+export async function connectListSync(service: string, form: { username?: unknown; password?: unknown }): Promise<Result> {
+  return listSyncAct(service, async (db, site) => (await listSync()).connectService(db, site, String(form.username ?? ''), String(form.password ?? '')));
+}
+
+/** Forgets the token and the snapshot; nothing changes on either side. */
+export async function disconnectListSync(service: string): Promise<Result> {
+  return listSyncAct(service, async (db, site) => { await (await listSync()).disconnectService(db, site); return { ok: true }; });
+}
+
+/** What a sync would change on each side, without changing anything. */
+export async function previewListSync(service: string): Promise<Result & { message?: string }> {
+  return listSyncAct(service, async (db, site) => (await listSync()).previewService(db, site));
+}
+
+export async function runListSync(service: string): Promise<Result & { message?: string }> {
+  return listSyncAct(service, async (db, site) => (await listSync()).runService(db, site));
+}
+
+// ---- App settings: values that were only environment variables (lib/config.ts) ----
+
+export type AppSettingField = import('@/lib/config').FieldInfo;
+
+export type AppSettingsInfo = { fields: AppSettingField[]; /** SETTINGS_SECRET is set, so keys can be saved. */ secretReady: boolean; email: { provider: string | null; missing: string[] } };
+
+/** Every app setting with its current value and where it comes from (never a key's value), for admins. */
+export async function appSettings(): Promise<AppSettingsInfo | null> {
+  if (!(await allowed('admin'))) return null;
+  const cfg = await import('@/lib/config');
+  const fields = await cfg.configInfo(await getDb());
+  const { settingsSecret } = await import('@/lib/secret-box');
+  const { emailStatus } = await import('@/lib/email');
+  return { fields, secretReady: !!settingsSecret(), email: emailStatus() };
+}
+
+/** Sends a test email to the signed-in admin's address, with the email settings in use now. */
+export async function sendTestEmail(): Promise<Result> {
+  const access = await currentAccess();
+  if (!access || !perm.can(access, 'admin')) return { ok: false, error: perm.denied('admin') };
+  if (isDemo()) return { ok: false, error: DEMO_ERROR };
+  if (!access.login.includes('@')) return { ok: false, error: 'Your sign-in isn’t an email address, so there’s nowhere to send it.' };
+  await getDb();
+  const { emailStatus, sendEmail } = await import('@/lib/email');
+  const st = emailStatus();
+  if (!st.provider || st.missing.length) return { ok: false, error: st.provider ? `Email isn’t set up yet: ${st.missing.join(', ')} missing.` : 'Choose an email provider first.' };
+  try {
+    await sendEmail({ to: access.login, subject: 'Brickfolio test email', text: 'Email from Brickfolio works.', html: '<p>Email from Brickfolio works.</p>' });
+    return { ok: true };
+  } catch (e) {
+    return { ok: false, error: e instanceof Error ? e.message : String(e) };
+  }
+}
+
+/** Saves app settings; an empty value removes the saved one, so the server variable or the default applies. */
+export async function saveAppSettings(changes: Record<string, unknown>): Promise<Result> {
+  if (!(await allowed('admin'))) return { ok: false, error: perm.denied('admin') };
+  if (isDemo()) return { ok: false, error: DEMO_ERROR };
+  const r = await (await import('@/lib/config')).saveConfig(await getDb(), changes);
+  if (r.ok) refresh();
+  return r;
 }

@@ -13,6 +13,7 @@ import { barcodeCounts, barcodeRows, pruneBarcodes, saveBarcode } from '../ident
 import { parseBarcode } from './gtin';
 import { parseFigCode } from './figcodes';
 import shipped from './data/community.json';
+import { appEnv } from '../config';
 
 /** The public Brickfolio repository: where the list is published and where contributions go (issues, pull requests). */
 export const REPO = 'scoobydrew83/brickfolio';
@@ -87,11 +88,11 @@ const putSetting = (db: DB, key: string, value: string) => db.insert(settings).v
 
 export type CommunityStatus = { enabled: boolean; syncedAt: string | null; sets: number; minifigs: number; minifigNumbers: number; url: string };
 
-export function communityConfig(env: Record<string, string | undefined> = process.env) {
+export function communityConfig(env: Record<string, string | undefined> = appEnv()) {
   return { enabled: env.COMMUNITY_LIST !== 'off', url: env.COMMUNITY_LIST_URL || DEFAULT_URL };
 }
 
-export async function communityStatus(db: DB, env: Record<string, string | undefined> = process.env): Promise<CommunityStatus> {
+export async function communityStatus(db: DB, env: Record<string, string | undefined> = appEnv()): Promise<CommunityStatus> {
   const c = communityConfig(env);
   const s = { n: (await barcodeCounts(db)).community ?? 0 };
   const [m] = await db.select({ n: sql<number>`count(*)` }).from(minifigCodes).where(eq(minifigCodes.source, 'community')).all();
@@ -143,7 +144,7 @@ export async function applyCommunity(db: DB, file: unknown): Promise<{ sets: num
  * Returns a readable error, or null.
  */
 export async function syncCommunity(db: DB, opts: { fetchImpl?: typeof fetch; env?: Record<string, string | undefined> } = {}): Promise<string | null> {
-  const c = communityConfig(opts.env ?? process.env);
+  const c = communityConfig(opts.env ?? appEnv());
   if (!c.enabled) return null;
   const etag = await getSetting(db, 'community_etag');
   try {
@@ -164,7 +165,7 @@ export async function syncCommunity(db: DB, opts: { fetchImpl?: typeof fetch; en
 }
 
 /** Loads the shipped list once, for a new install that hasn't synced yet. */
-export async function ensureCommunity(db: DB, env: Record<string, string | undefined> = process.env) {
+export async function ensureCommunity(db: DB, env: Record<string, string | undefined> = appEnv()) {
   if (communityConfig(env).enabled && !(await getSetting(db, 'community_synced_at'))) await applyCommunity(db, shipped);
 }
 

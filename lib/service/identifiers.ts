@@ -6,6 +6,7 @@ import type { DB } from '../db/types';
 import { settings } from '../db/schema';
 import type { IdCatalog, RbExternal } from '../rebrickable/client';
 import { remember, type Kind, type Mapping } from '../identifiers/resolve';
+import { appEnv } from '../config';
 
 /** Colours and a full pass over the parts catalog are redone this often. */
 export const REFRESH_DAYS = 30;
@@ -13,7 +14,7 @@ export const DEFAULT_PAGES = 20;
 const CURSOR = 'rb_parts_cursor', PARTS_AT = 'rb_parts_synced_at', COLORS_AT = 'rb_colors_synced_at';
 
 /** Part pages per sync from REBRICKABLE_ID_PAGES_PER_SYNC (default 20; 0 turns the ID sync off). */
-export function idPagesPerSync(env: Record<string, string | undefined> = process.env): number {
+export function idPagesPerSync(env: Record<string, string | undefined> = appEnv()): number {
   const raw = env.REBRICKABLE_ID_PAGES_PER_SYNC?.trim();
   const n = raw ? Number(raw) : DEFAULT_PAGES;
   return Number.isInteger(n) && n >= 0 ? n : DEFAULT_PAGES;

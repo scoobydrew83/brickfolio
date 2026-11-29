@@ -9,14 +9,16 @@ import { addCopy, editCopy, removeCopy } from '../service/copies';
 import { listCollections, collectionExists } from '../service/collections';
 import { addSet, getSet, listLocations } from '../service/sets';
 import { addWish, parseWishInput, removeWish } from '../service/wishlist';
-import { can, copyCollection, denied, readable, type Access } from '../service/permissions';
+import { can, copyCollection, denied, readable, setCollections, setRefusal, type Access } from '../service/permissions';
+import { parseSetAlerts, saveSetAlerts } from '../service/owned-alerts';
 import type { Lookup } from '../bricklink/client';
+import { appEnv } from '../config';
 
 type Json = Record<string, unknown>;
 export type WriteTool = { name: string; title: string; description: string; inputSchema: Json; destructive?: boolean; run: (db: DB, args: Json, access: Access) => Promise<unknown> };
 
 /** MCP_WRITE=on turns the write tools on. */
-export const mcpWriteOn = (env: Record<string, string | undefined> = process.env) => env.MCP_WRITE === 'on';
+export const mcpWriteOn = (env: Record<string, string | undefined> = appEnv()) => env.MCP_WRITE === 'on';
 
 /** BrickLink lookups for new sets, when the server has keys (never in tests). */
 async function lookup(): Promise<Lookup | null> {
@@ -131,6 +133,23 @@ const TOOLS: WriteTool[] = [
       await copyGuard(db, access, id);
       const r = result(await removeCopy(db, id));
       return { removed: id, setNo: displayNo(r.setNo), remaining: r.remaining };
+    },
+  },
+  {
+    name: 'set_alerts',
+    title: 'Set a set’s alerts',
+    description: 'Changes the alerts for a set you own: a sell target (alert once a copy is worth it), its own value-swing % (null = the default, 0 = none), or no alerts at all.',
+    inputSchema: { type: 'object', properties: { setNo: { type: 'string' }, sellTarget: { type: ['number', 'null'], minimum: 0 }, valueAlertPct: { type: ['number', 'null'], minimum: 0 }, alertsMuted: { type: 'boolean' } }, required: ['setNo'] },
+    async run(db, a, access) {
+      const no = fullSetNo(str(a.setNo, 12));
+      if (!(await getSet(db, no, { collectionId: readable(access) }))) throw new Error(`Set ${displayNo(no)} isn't in the collection.`);
+      const refused = setRefusal(access, await setCollections(db, no), false);
+      if (refused && !refused.ok) throw new Error(refused.error);
+      const p = parseSetAlerts(pick(a, ['sellTarget', 'valueAlertPct', 'alertsMuted']));
+      if (!p.ok) throw new Error(p.error);
+      await saveSetAlerts(db, no, p.value);
+      const s = await getSet(db, no);
+      return { setNo: displayNo(no), sellTarget: s?.sellTarget ?? null, valueAlertPct: s?.valueAlertPct ?? null, alertsMuted: !!s?.alertsMuted };
     },
   },
   {

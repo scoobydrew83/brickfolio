@@ -5,6 +5,7 @@ import pkg from '@/package.json';
 import { settings } from '../db/schema';
 import type { DB } from '../db/types';
 import { isDemo } from '../demo';
+import { appEnv } from '../config';
 
 export const APP_VERSION: string = pkg.version;
 export const RELEASES_URL = 'https://github.com/scoobydrew83/brickfolio/releases';
@@ -26,7 +27,7 @@ export function compareVersions(a: string, b: string): number {
   return 0;
 }
 
-export const updateCheckEnabled = () => process.env.UPDATE_CHECK !== 'off' && !isDemo();
+export const updateCheckEnabled = () => appEnv().UPDATE_CHECK !== 'off' && !isDemo();
 
 async function readCache(db: DB): Promise<Cache> {
   const r = await db.select({ value: settings.value }).from(settings).where(eq(settings.key, KEY)).get();

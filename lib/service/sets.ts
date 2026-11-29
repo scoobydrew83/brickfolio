@@ -32,6 +32,7 @@ import { warmImages } from './images';
 import { estValue, isActive, parseLocation, placeholderName, setGuide, totals, withCopies, type Condition, type CopyInput, type CopyRow, type HistoryRow, type QuickList, type SetInput, type SetRow } from '../sets';
 import { editCopy, insertCopies, repriceCopies } from './copies';
 import { priceSeries, recordPrice } from './prices';
+import { appEnv } from '../config';
 
 /** `status` lets the REST API pick an HTTP code. `existing` = already in stock, so the UI asks before adding. */
 export type Result<T extends object = object> =
@@ -53,6 +54,7 @@ const columns = {
   maxSold: sets.maxSold, qtySold: sets.qtySold, blError: sets.blError, lastUpdated: sets.lastUpdated, notes: sets.notes,
   themeId: sets.themeId, minifigs: sets.minifigs, partsSource: sets.partsSource,
   retailPrice: sets.retailPrice, retailCurrency: sets.retailCurrency, launchDate: sets.launchDate, exitDate: sets.exitDate, retired: sets.retired,
+  sellTarget: sets.sellTarget, valueAlertPct: sets.valueAlertPct, alertsMuted: sets.alertsMuted,
   // Table-qualified on purpose: inside a subquery an unqualified "id" would mean the subquery table's own id.
   hasModel: sql<number>`exists (select 1 from "set_models" m where m."set_id" = "sets"."id")`,
   missingMarked: sql<number>`(select coalesce(sum(mp."qty"), 0) from "set_missing_parts" mp where mp."set_id" = "sets"."id")`,
@@ -443,6 +445,8 @@ export const TIME_LIMIT_MESSAGE = 'Time limit reached; the sets not looked up go
 
 export async function runSync(db: DB, runId: number, lookup: Lookup, store?: Store, catalog?: Catalog & Partial<BuildSource> & Partial<IdCatalog> & Partial<SetPartsSource>, retail?: RetailSource, extras: SyncExtras = {}): Promise<void> {
   try {
+    // Two-way set-list sync with Rebrickable and Brickset first, so sets added there are looked up below.
+    const listErrors = await (await import('../collection-sync/sync')).syncLists(db);
     const currency = await getCurrency(db);
     const copies = await copiesBySet(db);
     const late = () => extras.deadline !== undefined && Date.now() >= extras.deadline;
@@ -488,6 +492,7 @@ export async function runSync(db: DB, runId: number, lookup: Lookup, store?: Sto
     // Rebrickable's catalog downloads: the small `owned` import runs here (Cloudflare's cron). The `full` import on
     // Docker is over a million rows, so the scheduler runs it after this sync instead of holding the sync lock.
     const catalogErrors = catalog && catalogMode().mode === 'owned' && inTime() ? await syncRbCatalog(db) : [];
+    catalogErrors.unshift(...listErrors);
     if (catalog && inTime()) catalogErrors.push(...(await syncCatalog(db, catalog)));
     if (catalog?.colors && catalog.partsPage && inTime()) catalogErrors.push(...(await syncIdentifiers(db, { colors: catalog.colors, partsPage: catalog.partsPage })));
     if (catalog?.alternates && catalog.buildParts && inTime()) catalogErrors.push(...(await syncBuilds(db, { alternates: catalog.alternates, buildParts: catalog.buildParts })));
@@ -499,12 +504,14 @@ export async function runSync(db: DB, runId: number, lookup: Lookup, store?: Sto
     const retireError = send ? await notifyRetiring(db, send) : null;
     if (retireError) catalogErrors.push(retireError);
     const designerError = send ? await notifyDesigner(db, send) : null;
+    // Sets you own: value swings, the collection's swing, sell targets and retirements (lib/service/owned-alerts.ts).
+    if (send) catalogErrors.push(...(await (await import('./owned-alerts')).notifyOwnedAlerts(db, send)));
     // Whether a newer Brickfolio release is out (at most once a day; shown in Settings, never in the sync message).
     await checkForUpdate(db);
     if (designerError) catalogErrors.push(designerError);
     // 3D models from LDraw's OMR, only when a parts library is set up (the 3D view needs it anyway).
     const hasLibrary = !!(process.env.LDRAW_LIBRARY_DIR || process.env.LDRAW_LIBRARY_URL);
-    if (hasLibrary && process.env.LDRAW_OMR_SYNC !== 'off' && inTime()) catalogErrors.push(...(await syncOmrModels(db)));
+    if (hasLibrary && appEnv().LDRAW_OMR_SYNC !== 'off' && inTime()) catalogErrors.push(...(await syncOmrModels(db)));
     // Photos not in the image cache yet (CDN fetches, not BrickLink API calls), after the lookups filled in image URLs.
     if (extras.images && inTime()) catalogErrors.push(...(await warmImages(db, extras.images)).errors);
     // The other condition's price guide (new vs. used gap), about weekly per set, 1 call each.

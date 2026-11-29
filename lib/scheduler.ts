@@ -11,6 +11,7 @@ import { runSync, startSync, syncStatus, today } from './service/sets';
 import { imageStore } from './images/cache';
 import { startRebrickableSync } from './rebrickable/run';
 import { catalogMode, syncRbCatalog } from './service/rbcatalog';
+import { appEnv, refreshConfig } from './config';
 
 const CHECK_MS = 10 * 60_000;
 const hourNow = () => Number(new Date().toLocaleString('en-US', { hour: 'numeric', hour12: false, timeZone: process.env.TZ || undefined })) % 24;
@@ -23,6 +24,7 @@ const remote = () => process.env.DB_DRIVER === 'libsql' || /^(libsql|https?|wss?
 const schedDb = async () => (remote() ? (await import('./db/libsql')).libsqlDb() : nodeDb().db);
 
 async function maybeSync() {
+  await refreshConfig(await schedDb()); // keys and settings saved in the app (lib/config.ts)
   const setting = process.env.SYNC_HOUR ?? '4';
   const bl = brickLinkFromEnv();
   if (setting === 'off' || hourNow() !== Number(setting)) return;
@@ -49,8 +51,9 @@ async function maybeSync() {
 
 /** Copies the database to BACKUP_DIR (default: backups/ next to the database) once a day and keeps BACKUP_KEEP (default 7). */
 async function maybeBackup() {
+  await refreshConfig(await schedDb());
   const dir = process.env.BACKUP_DIR || join(dirname(dbPath()), 'backups');
-  const keep = Number(process.env.BACKUP_KEEP || 7);
+  const keep = Number(appEnv().BACKUP_KEEP || 7);
   if (keep <= 0 || remote()) return;
   mkdirSync(/*turbopackIgnore: true*/ dir, { recursive: true });
   const name = `app-${today()}.db`;

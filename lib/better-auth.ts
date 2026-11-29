@@ -47,6 +47,7 @@ import * as invites from './service/invitations';
 import * as tokens from './service/tokens';
 import * as people from './service/people-admin';
 import type { Result } from './service/sets';
+import { appEnv, refreshConfig } from './config';
 
 export const authSchema = {
   user: authUser, session: authSession, account: authAccount, verification: authVerification,
@@ -67,7 +68,7 @@ export const mcpResource = (env: Record<string, string | undefined> = process.en
  * email, admins add people and set their password in Settings → People. `proven`: the sign-up already proves the
  * address (a provider that verified it, or an emailed sign-in link), so it needs no email set up.
  */
-export const signupOpen = (email: string, env: Record<string, string | undefined> = process.env, proven = false) =>
+export const signupOpen = (email: string, env: Record<string, string | undefined> = appEnv(), proven = false) =>
   (proven || emailConfigured(env)) && (env.BETTER_AUTH_OPEN_SIGNUP === '1' || (!!(env.ALLOWED_USERS || '').trim() && allowed(email)));
 
 type Env = Record<string, string | undefined>;
@@ -268,6 +269,7 @@ export function authOptions(db: DB) {
       },
       password: { hash: hashPassword, verify: verifyPassword },
       async sendResetPassword({ user, url }) {
+        await refreshConfig(db); // email may be set up in Settings
         const email = user.email.toLowerCase();
         if (emailConfigured()) return sendAuthEmail('reset-password', { to: user.email, url, name: user.name });
         if (wantLink.has(email)) gotLink.set(email, url);
@@ -276,6 +278,7 @@ export function authOptions(db: DB) {
     emailVerification: {
       sendOnSignUp: true, autoSignInAfterVerification: true,
       async sendVerificationEmail({ user, url }) {
+        await refreshConfig(db);
         if (emailConfigured()) await sendAuthEmail('verify-email', { to: user.email, url, name: user.name });
       },
     },
@@ -286,16 +289,17 @@ export function authOptions(db: DB) {
             // A provider that hasn't verified the address proves nothing: no account from it, not even the first.
             if (viaProvider(ctx) && user.emailVerified !== true) throw new APIError('FORBIDDEN', { code: 'PROVIDER_EMAIL_NOT_VERIFIED', message: "That account's email address isn't verified." });
             const proven = proves(ctx, user);
+            await refreshConfig(db); // open sign-up and email may be set in Settings
             const n = Number((await db.select({ n: sql<number>`count(*)` }).from(authUser).all())[0].n);
             // Admin goes to the first account in `after`, atomically: two sign-ups can both get here with n = 0.
             if (n === 0) firstTry.add(user.email.toLowerCase());
             // A pending invitation lets that one address sign up too, once it's proven (provider, link or email check).
-            else if (!signupOpen(user.email, process.env, proven) && !(await invites.invitedSignup(db, user.email, process.env, proven))) throw new APIError('BAD_REQUEST', CLOSED);
+            else if (!signupOpen(user.email, appEnv(), proven) && !(await invites.invitedSignup(db, user.email, appEnv(), proven))) throw new APIError('BAD_REQUEST', CLOSED);
             // Verified on sign-up: the first account (whoever installs it), and sign-ups that proved the address.
             return { data: { ...user, role: 'user', emailVerified: n === 0 || proven } };
           },
           async after(user: { id: string; email: string; emailVerified?: unknown }, ctx) {
-            if (!firstTry.delete(user.email.toLowerCase()) || (await perm.claimFirstAdmin(db, user.id)) || signupOpen(user.email, process.env, proves(ctx, user))) return;
+            if (!firstTry.delete(user.email.toLowerCase()) || (await perm.claimFirstAdmin(db, user.id)) || signupOpen(user.email, appEnv(), proves(ctx, user))) return;
             // Lost the race for the first account while sign-up is closed: as if it had been closed already.
             await db.delete(authUser).where(eq(authUser.id, user.id));
             throw new APIError('BAD_REQUEST', CLOSED);
@@ -406,12 +410,13 @@ export function authOptions(db: DB) {
         expiresIn: 10 * 60, storeToken: 'hashed', // a copied database holds no usable links
         rateLimit: { window: 5 * 60, max: 5 }, // per IP, sending and following together
         async sendMagicLink({ email, url }) {
+          await refreshConfig(db);
           if (!emailConfigured()) throw new APIError('BAD_REQUEST', { code: 'EMAIL_NOT_SET_UP', message: "Email isn't set up on this server." });
           const to = email.trim().toLowerCase();
           // Same answer either way, so this says nothing about who has an account.
           if (!allowed(to)) return;
           const known = await db.select({ id: authUser.id }).from(authUser).where(eq(authUser.email, to)).get();
-          if (!known && !signupOpen(to, process.env, true) && !(await invites.invitedSignup(db, to, process.env, true)) && (await db.select({ id: authUser.id }).from(authUser).limit(1).get())) return;
+          if (!known && !signupOpen(to, appEnv(), true) && !(await invites.invitedSignup(db, to, appEnv(), true)) && (await db.select({ id: authUser.id }).from(authUser).limit(1).get())) return;
           await sendAuthEmail('magic-link', { to, url });
         },
       }),
@@ -476,6 +481,7 @@ export async function resetLink(db: DB, login: string): Promise<Result<{ url?: s
   const email = perm.normLogin(login);
   if (!(await userIdOf(db, email))) return { ok: false, status: 404, error: `${login} isn't in People.` };
   if (!email.includes('@')) return { ok: false, status: 400, error: `${login} isn't an email address.` };
+  await refreshConfig(db);
   const mail = emailConfigured();
   if (!mail) wantLink.add(email);
   try {

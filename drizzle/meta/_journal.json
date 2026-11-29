@@ -281,6 +281,20 @@
       "when": 1795724004211,
       "tag": "0039_oauth_provider",
       "breakpoints": true
+    },
+    {
+      "idx": 40,
+      "version": "6",
+      "when": 1795915171478,
+      "tag": "0040_owned_set_alerts",
+      "breakpoints": true
+    },
+    {
+      "idx": 41,
+      "version": "6",
+      "when": 1795915863963,
+      "tag": "0041_collection_sync",
+      "breakpoints": true
     }
   ]
 }

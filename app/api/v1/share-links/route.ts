@@ -1,6 +1,7 @@
 import { api, body, json } from '@/lib/api';
 import { createShareLink, listShareLinks, parseShareInput } from '@/lib/service/share';
 import { can, shareNeed } from '@/lib/service/permissions';
+import { appEnv } from '@/lib/config';
 
 /** GET /api/v1/share-links – every share link (never the link itself or its hash). */
 /** Admins see every link; others the links of collections they own (#50). */
@@ -18,6 +19,6 @@ export const POST = api('member', async (req, { db, access, need }) => {
   need(shareNeed(p.value.collectionId)); // one collection: its owners; every collection: admins
   const r = await createShareLink(db, { ...p.value, createdBy: access.login });
   if (!r.ok) return json({ error: r.error }, r.status ?? 400);
-  const base = (process.env.SHARE_BASE_URL || process.env.APP_URL || new URL(req.url).origin).replace(/\/$/, '');
+  const base = (appEnv().SHARE_BASE_URL || appEnv().APP_URL || new URL(req.url).origin).replace(/\/$/, '');
   return json({ id: r.id, url: `${base}/share/${r.token}` }, 201);
 });

@@ -6,6 +6,7 @@
 // Brickset sync saves those for sets you own or want (lib/service/retail.ts), and they scan without any call.
 import { safeHttpsUrl } from '../safe-url';
 import { upcOf, type Barcode } from './gtin';
+import { appEnv } from '../config';
 
 export type ProviderId = 'comparethebricks' | 'brickeconomy';
 /** Why a provider gave no answer. Only `not_found` from every provider is remembered as a miss. */
@@ -125,13 +126,13 @@ export const PROVIDER_NAMES: Record<ProviderId, string> = { comparethebricks: 'C
 const KEYS: Record<ProviderId, string> = { comparethebricks: 'COMPARETHEBRICKS_API_KEY', brickeconomy: 'BRICKECONOMY_API_KEY' };
 
 /** BARCODE_PROVIDERS: the order to ask them in (comma-separated). Default: CompareTheBricks, then BrickEconomy. */
-export function providerOrder(env: Record<string, string | undefined> = process.env): ProviderId[] {
+export function providerOrder(env: Record<string, string | undefined> = appEnv()): ProviderId[] {
   const raw = (env.BARCODE_PROVIDERS ?? 'comparethebricks,brickeconomy').split(',').map((s) => s.trim().toLowerCase());
   return [...new Set(raw.filter((s): s is ProviderId => s in KEYS))];
 }
 
 /** The providers that have a key, in order. Empty is fine: scans then use saved barcodes only. */
-export function providersFromEnv(env: Record<string, string | undefined> = process.env): BarcodeLookupProvider[] {
+export function providersFromEnv(env: Record<string, string | undefined> = appEnv()): BarcodeLookupProvider[] {
   const timeoutMs = Math.min(Math.max(Number(env.BARCODE_PROVIDER_TIMEOUT_MS) || DEFAULT_TIMEOUT_MS, 500), 30_000);
   return providerOrder(env).flatMap((id) => {
     const key = env[KEYS[id]]?.trim();
@@ -141,7 +142,7 @@ export function providersFromEnv(env: Record<string, string | undefined> = proce
 }
 
 /** Which lookups are on, for Settings and the scanner (no secrets). */
-export function barcodeCapabilities(env: Record<string, string | undefined> = process.env) {
+export function barcodeCapabilities(env: Record<string, string | undefined> = appEnv()) {
   const on = new Set(providersFromEnv(env).map((p) => p.id));
   return {
     scanning: env.BARCODE_SCANNING !== 'off',

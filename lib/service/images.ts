@@ -6,6 +6,7 @@ import type { DB } from '../db/types';
 import { minifigs, sets } from '../db/schema';
 import type { ImageStore } from '../images/cache';
 import { sha256Hex } from './tokens';
+import { appEnv } from '../config';
 
 export type ImageKind = 'set' | 'minifig';
 export type Image = { body: ArrayBuffer; type: string };
@@ -68,7 +69,7 @@ export async function cachedImage(db: DB, store: ImageStore | null, kind: ImageK
 
 /** The number of photos the sync fills in per run (IMAGE_CACHE_WARM, default 200, 0 = off). */
 export const warmLimit = () => {
-  const n = Number(process.env.IMAGE_CACHE_WARM ?? 200);
+  const n = Number(appEnv().IMAGE_CACHE_WARM ?? 200);
   return Number.isFinite(n) && n >= 0 ? Math.floor(n) : 200;
 };
 

@@ -2,6 +2,7 @@
 // Docs: https://www.bricklink.com/v3/api.page. Daily limit is 5,000 calls. A lookup uses 2, plus 1 for the
 // parts list the first time (it rarely changes), like the n8n "BrickLink - Sheet Sync" workflow it replaces.
 import { oauthHeader, type OAuthKeys } from './oauth';
+import { appEnv } from '../config';
 
 const BASE = 'https://api.bricklink.com/api/store/v1';
 const GAP_MS = 250; // spacing between calls, so a full sync doesn't burst
@@ -236,7 +237,7 @@ export function createBrickLink(keys: OAuthKeys, fetchImpl: typeof fetch = fetch
  * aren't set, so the app still works without prices.
  */
 export function brickLinkFromEnv(): BrickLink | null {
-  const e = process.env;
+  const e = appEnv();
   const token = e.BRICKLINK_TOKEN || e.BRICKLINK_TOKEN_VALUE;
   if (!e.BRICKLINK_CONSUMER_KEY || !e.BRICKLINK_CONSUMER_SECRET || !token || !e.BRICKLINK_TOKEN_SECRET) return null;
   return createBrickLink({ consumerKey: e.BRICKLINK_CONSUMER_KEY, consumerSecret: e.BRICKLINK_CONSUMER_SECRET, token, tokenSecret: e.BRICKLINK_TOKEN_SECRET });
