@@ -4,6 +4,16 @@ All notable changes are listed here. The format follows [Keep a Changelog](https
 
 ## [Unreleased]
 
+## [0.26.1] - 2026-12-08
+
+**Before upgrading, back up your database**, as always. This release has no database migrations and no new settings.
+
+Dependency updates, with no change to how Brickfolio works.
+
+### Changed
+- **Dependencies:** Next.js 16.5.0, Better Auth 1.7.29, OpenNext for Cloudflare 1.20.19, better-sqlite3 13.2.0, nodemailer 10.6.3, jose 6.2.19 and lucide-react 1.87.0, among others.
+- **Tables use TanStack Table 9:** the sets table and **Settings → People** run on the new version. Searching, sorting, paging and the Columns menu work as before.
+
 ## [0.26.0] - 2026-11-29
 
 **Before upgrading, back up your database**, as always. This release has no database migrations and no new settings.

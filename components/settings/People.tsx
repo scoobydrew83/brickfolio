@@ -124,7 +124,7 @@ export function PeopleSection({ people, collections, me, envAdmins, passwords = 
       ),
     },
     { id: 'admin', header: 'Admin', accessorFn: (p) => (p.admin ? (p.fromEnv ? 2 : 1) : 0), cell: ({ row: { original: p } }) => (p.admin ? (p.fromEnv ? 'ADMIN_USERS' : 'Admin') : <span className="text-fg-3">—</span>) },
-    { id: 'collections', header: 'Collections and roles', accessorFn: collectionsOf, cell: ({ getValue }) => <span className="block max-w-64 truncate">{getValue<string>()}</span> },
+    { id: 'collections', header: 'Collections and roles', accessorFn: collectionsOf, cell: ({ row: { original: p } }) => <span className="block max-w-64 truncate">{collectionsOf(p)}</span> },
     { id: 'seen', header: 'Last seen', accessorFn: (p) => p.lastSeenAt ?? '', cell: ({ row: { original: p } }) => <span className="tabular-nums">{day(p.lastSeenAt) ?? <span className="text-fg-3">Not yet</span>}</span> },
     { id: 'status', header: 'Status', enableSorting: false, cell: ({ row: { original: p } }) => <Status p={p} passwords={!!passwords} /> },
     {

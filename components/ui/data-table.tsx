@@ -12,14 +12,28 @@
 // - `columnsMenu` adds a Columns menu to hide columns, remembered per browser (`./data-table-state`).
 // - `stickyHeader`: the table scrolls in a frame as tall as the screen, with the header row fixed.
 import { useState } from 'react';
-import { flexRender, getCoreRowModel, getFilteredRowModel, getPaginationRowModel, getSortedRowModel, useReactTable, type ColumnDef, type SortingState, type Updater } from '@tanstack/react-table';
+import {
+  columnFilteringFeature, columnVisibilityFeature, createFilteredRowModel, createPaginatedRowModel, createSortedRowModel, filterFns,
+  flexRender, globalFilteringFeature, rowPaginationFeature, rowSortingFeature, sortFns, tableFeatures, useTable,
+  type ColumnDef as TanstackColumnDef, type RowData, type SortingState, type Updater,
+} from '@tanstack/react-table';
 import { ArrowDown, ArrowUp, ArrowUpDown, Columns3 } from 'lucide-react';
 import { Button, SearchInput, cx } from './kit/primitives';
 import { Menu } from './kit/Menu';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from './table';
 import { useStoredVisibility } from './data-table-state';
 
-export type { ColumnDef, SortingState } from '@tanstack/react-table';
+// TanStack Table v9 bundles nothing by default: these are the features this table uses. Paging is always on; an
+// unpaged table gets one page as large as the data.
+const features = tableFeatures({
+  rowSortingFeature, columnFilteringFeature, globalFilteringFeature, rowPaginationFeature, columnVisibilityFeature,
+  sortedRowModel: createSortedRowModel(), filteredRowModel: createFilteredRowModel(), paginatedRowModel: createPaginatedRowModel(),
+  sortFns, filterFns,
+});
+/** A column for `DataTable`: TanStack's `ColumnDef` bound to this table's features. */
+// eslint-disable-next-line @typescript-eslint/no-explicit-any -- TanStack's ColumnDef needs `any` for mixed value types
+export type ColumnDef<T extends RowData, V = any> = TanstackColumnDef<typeof features, T, V>;
+export type { SortingState } from '@tanstack/react-table';
 /**
  * Per-column extras: `className` for its header and cells (widths, alignment), `cellClassName` for its cells only
  * (type); `label` names it in the Columns menu when its header isn't a string; `sticky` pins it to the left edge when
@@ -27,9 +41,8 @@ export type { ColumnDef, SortingState } from '@tanstack/react-table';
  */
 export type DataTableMeta = { className?: string; cellClassName?: string; label?: string; sticky?: boolean };
 
-type Props<T> = {
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- TanStack's ColumnDef needs `any` for mixed value types
-  columns: ColumnDef<T, any>[];
+type Props<T extends RowData> = {
+  columns: ColumnDef<T>[];
   data: T[];
   /** A stable id per row (keeps state across refreshes). */
   rowId: (row: T) => string;
@@ -53,7 +66,7 @@ type Props<T> = {
 
 const allText = (row: unknown) => Object.values(row as Record<string, unknown>).filter((v) => typeof v === 'string').join(' ');
 
-export function DataTable<T>({ columns, data, rowId, label, search, initialSort = [], pageSize = 20, empty = 'Nothing here.', stickyFirst = true, toolbar, sorting: sortingProp, onSortingChange, columnsMenu, stickyHeader }: Props<T>) {
+export function DataTable<T extends RowData>({ columns, data, rowId, label, search, initialSort = [], pageSize = 20, empty = 'Nothing here.', stickyFirst = true, toolbar, sorting: sortingProp, onSortingChange, columnsMenu, stickyHeader }: Props<T>) {
   const [ownSorting, setOwnSorting] = useState<SortingState>(initialSort);
   const controlled = sortingProp !== undefined;
   const sorting = controlled ? sortingProp : ownSorting;
@@ -72,20 +85,18 @@ export function DataTable<T>({ columns, data, rowId, label, search, initialSort 
   const [visibility, setVisibility] = useStoredVisibility(columnsMenu?.storageKey, hideable);
   // TanStack Table returns new functions every render, which the React Compiler can't memoize; that's expected here.
   // eslint-disable-next-line react-hooks/incompatible-library
-  const table = useReactTable({
-    data, columns, getRowId: rowId,
+  const table = useTable({
+    features, data, columns, getRowId: rowId,
     state: { sorting, globalFilter: filter, pagination, columnVisibility: visibility },
     onSortingChange: setSorting, onGlobalFilterChange: setFilter, onPaginationChange: setPagination,
     onColumnVisibilityChange: (u) => setVisibility(typeof u === 'function' ? u(visibility) : u),
     manualSorting: controlled, enableSortingRemoval: !controlled,
     globalFilterFn: (row, _id, value: string) => text(row.original).toLowerCase().includes(value.trim().toLowerCase()),
-    getCoreRowModel: getCoreRowModel(), getSortedRowModel: getSortedRowModel(), getFilteredRowModel: getFilteredRowModel(),
-    ...(paged ? { getPaginationRowModel: getPaginationRowModel() } : {}),
     autoResetPageIndex: true,
   });
   const rows = table.getRowModel().rows;
   const total = table.getFilteredRowModel().rows.length;
-  const { pageIndex } = table.getState().pagination;
+  const { pageIndex } = table.state.pagination;
   const first = total ? pageIndex * pagination.pageSize + 1 : 0;
   const last = Math.min(total, (pageIndex + 1) * pagination.pageSize);
   const isSticky = (i: number, meta: DataTableMeta | undefined) => (stickyFirst && i === 0) || !!meta?.sticky;
